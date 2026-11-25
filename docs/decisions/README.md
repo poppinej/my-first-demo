@@ -7,6 +7,7 @@
 | 编号 | 标题 | 状态 | 日期 |
 | --- | --- | --- | --- |
 | [0001](./0001-adopt-harness-openspec-superpowers.md) | 采用 Harness + OpenSpec + Superpowers 三层架构 | 已采纳 | 2026-11-24 |
+| [0002](./0002-adopt-aiworkspace-submodules.md) | 升级为 AIWorkSpace：前端与后端拆为 git submodule | 已采纳 | 2026-11-25 |
 
 ## 何时写 ADR
 

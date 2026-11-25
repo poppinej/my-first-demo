@@ -10,7 +10,8 @@
 
 1. 读取 `.qoder/skills/using-superpowers/SKILL.md`，并按其「技能调度规则」工作：任何任务开始前先检查是否有匹配的技能。
 2. 读取 `openspec/config.yaml` 的 `context` 与 `rules`，它们约束本次产出的所有规格与计划。
-3. 用三行说明你的理解，再开始动手：
+3. 运行 `git submodule status` 确认 `frontend/`、`backend/` 已初始化；出现 `-` 前缀时先执行 `git submodule update --init`。
+4. 用三行说明你的理解，再开始动手：
 
    ```
    问题：<要解决什么>
@@ -18,7 +19,7 @@
    技能：<将使用哪些技能，例如 brainstorming → writing-plans → test-driven-development>
    ```
 
-未完成上述三步就写代码，视为违规。
+未完成上述四步就写代码，视为违规。
 
 ---
 
@@ -30,7 +31,7 @@
 | **过程层（Skills）** | `.qoder/skills/` | 如何思考、如何计划、如何实现与验证 | 各 `SKILL.md` |
 | **门禁层（Harness Gates）** | `.harness/` | 客观判定「做完了没有」，阻断不合格产出 | `.harness/config.json` |
 
-代码（`src/`）是这三层的产物，不是起点。
+代码（`backend/` 与 `frontend/` 两个子仓库）是这三层的产物，不是起点。
 
 ---
 
@@ -41,7 +42,7 @@
 | **1. 探索** | `/openspec-explore` | `openspec-explore`、`brainstorming` | `docs/design/<change-id>.md` | 用户确认方向与范围 |
 | **2. 提案** | `/openspec-propose <name>` | `openspec-propose` | `openspec/changes/<id>/` 下 `proposal.md`、`specs/`、`design.md`、`tasks.md` | `openspec status` 全部 ready |
 | **3. 计划** | 设计已批准 | `writing-plans` | `docs/plans/<change-id>.md` | 每个任务 2–5 分钟、含文件路径与验证方式 |
-| **4. 实施** | `/openspec-apply-change` | `test-driven-development`、`subagent-driven-development`、`systematic-debugging` | `src/` 代码与测试，`tasks.md` 勾选 | 每个任务走完 RED→GREEN→REFACTOR |
+| **4. 实施** | `/openspec-apply-change` | `test-driven-development`、`subagent-driven-development`、`systematic-debugging` | `backend/` / `frontend/` 代码与测试（在子仓库提交），`tasks.md` 勾选 | 每个任务走完 RED→GREEN→REFACTOR |
 | **5. 验证归档** | 全部任务完成 | `verification-before-completion`、`requesting-code-review`、`openspec-archive-change` | 评审记录、归档变更 | 门禁通过 + 无 Critical 问题 + `tasks.md` 全勾选 |
 
 **硬性规则**
@@ -76,8 +77,26 @@ my-first-project/
 │   ├── design/              # 探索阶段产出的设计文档
 │   ├── plans/               # 计划阶段产出的实施计划
 │   └── decisions/           # 架构决策记录（ADR）
-└── src/                     # 代码与测试（技术栈确定后填充）
+├── .gitmodules              # 子仓库声明：frontend / backend（含 url 与 branch）
+├── frontend/                # submodule：Vite + Vue 3 + TypeScript（远程 my-first-demo-front）
+├── backend/                 # submodule：JDK 17 + Spring Boot 3.4.4 + Maven（远程 my-first-demo-back）
+└── src/                     # 目录说明，不存放代码
 ```
+
+### 子仓库（git submodule）
+
+顶层仓库只保留治理文件，代码分别位于两个独立仓库，以 submodule 指针引用：
+
+| 目录 | 远程仓库 | 技术栈 | 分支 |
+| --- | --- | --- | --- |
+| `frontend/` | `https://github.com/poppinej/my-first-demo-front.git` | Vite + Vue 3 + TypeScript（strict）+ Element Plus，开发端口 5173 | `main` |
+| `backend/` | `https://github.com/poppinej/my-first-demo-back.git` | JDK 17 + Spring Boot 3.4.4 + Maven，包根 `com.learn.app`，端口 8081 | `main` |
+
+- **首次克隆**：`git clone --recurse-submodules <顶层仓库>`，或克隆后执行 `git submodule update --init --recursive`
+- **顶层提交的是指针**：`git add frontend` 记录子仓库当前 commit SHA，不记录文件内容
+- **代码改动先落在子仓库**：用 `git -C frontend ...` / `git -C backend ...` 提交并推送到各自 `main`，再回顶层提交指针
+- **顶层不跟踪子仓库文件**：`git status` 里出现 `frontend` / `backend` 一行，表示子仓库有未提交改动或指针已变化
+- **门禁路径不变**：仍用 `mvn -f backend/pom.xml` 与 `npm --prefix frontend`，`.harness/config.json` 不需要改
 
 ---
 
@@ -96,6 +115,12 @@ node .harness/gates/check.mjs --fast     # 跳过较慢的检查
 
 # 技能维护
 openspec update                          # 刷新 OpenSpec 技能
+
+# 子仓库（AIWorkSpace 结构）
+git submodule update --init --recursive  # 首次克隆后初始化，或按需拉取
+git submodule status                     # 查看指针与是否落后（- 前缀 = 未初始化）
+git -C frontend status                   # 在子仓库内操作；backend 同理
+git submodule update --remote frontend   # 拉取子仓库远端最新并改指针（谨慎）
 ```
 
 ---
@@ -110,6 +135,8 @@ openspec update                          # 刷新 OpenSpec 技能
 - [ ] `tasks.md` 全部勾选，无「稍后处理」项
 - [ ] 代码评审无 Critical / High 级问题
 - [ ] `docs/` 中相关设计或计划已同步更新
+- [ ] 代码变更已在对应子仓库（`frontend/` 或 `backend/`）提交并推送到 `main`
+- [ ] 顶层子模块指针已更新并提交（`git add frontend backend`）
 - [ ] 变更已归档到 `openspec/changes/archive/`
 
 ---
@@ -132,6 +159,8 @@ openspec update                          # 刷新 OpenSpec 技能
 - 变更目录名使用 kebab-case（如 `add-user-auth`），一个变更只解决一个主题。
 - 复用 `openspec/config.yaml` 中声明的技术栈与约定；引入新依赖前先说明理由。
 - 提交前运行门禁；提交信息说明「为什么改」而非「改了什么」。
+- 代码改动先在子仓库提交并推送，再回顶层提交子模块指针；不要把子仓库文件复制回顶层。
+- 顶层提交只描述规格、文档、门禁与指针变化，不夹带业务代码。
 
 **禁止**
 
@@ -166,3 +195,5 @@ openspec update                          # 刷新 OpenSpec 技能
 - OpenSpec：<https://github.com/Fission-AI/OpenSpec>
 - Superpowers：<https://github.com/obra/superpowers>
 - 本项目初始化决策：`docs/decisions/0001-adopt-harness-openspec-superpowers.md`
+- AIWorkSpace 改造决策：`docs/decisions/0002-adopt-aiworkspace-submodules.md`
+- git submodule：<https://git-scm.com/book/zh/v2/Git-工具-子模块>

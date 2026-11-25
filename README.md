@@ -9,6 +9,9 @@
 ## 快速开始
 
 ```powershell
+# 0. 首次克隆：frontend/ 与 backend/ 是 git submodule，需要初始化
+git submodule update --init --recursive
+
 # 1. 检查环境：后端要求 JDK 17，Maven 通过 JAVA_HOME 选择 JDK
 java -version      # 期望 17.x
 mvn -v             # 输出中的 Java version 期望为 17
@@ -45,9 +48,12 @@ node .harness/gates/check.mjs --fast # 跳过 test / e2e
 | `.qoder/rules/` | 常驻规则，每次会话注入 |
 | `.harness/` | 门禁配置、执行器、文档模板 |
 | `docs/` | 愿景、设计、计划、架构决策 |
-| `backend/` | 后端服务：Spring Boot + Maven（包根 `com.learn.app`） |
-| `frontend/` | 前端应用：Vite + Vue 3 + TypeScript（开发端口 5173） |
+| `.gitmodules` | 子仓库声明：`frontend/`、`backend/` |
+| `backend/` | **submodule**：[my-first-demo-back](https://github.com/poppinej/my-first-demo-back)，Spring Boot + Maven（包根 `com.learn.app`） |
+| `frontend/` | **submodule**：[my-first-demo-front](https://github.com/poppinej/my-first-demo-front)，Vite + Vue 3 + TypeScript（开发端口 5173） |
 | `src/` | 目录说明，不存放代码 |
+
+> 顶层仓库只保留治理文件（规格、文档、门禁、技能），`frontend/` 与 `backend/` 是 git submodule。改代码请先在子仓库内提交并推送，再回顶层更新指针；顶层提交只包含规格、文档、门禁与指针变化。
 
 ## 工作流一图流
 

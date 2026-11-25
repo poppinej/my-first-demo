@@ -6,14 +6,15 @@ context: |
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
 
   项目：my-first-project
-  代码位置：
-  - backend/：JDK 17 + Spring Boot 3.4.4 + Maven 单模块，Maven 坐标 com.learn:backend:0.0.1-SNAPSHOT，包根 com.learn.app（controller 放 HTTP 入口，config 放配置，common 放统一响应与异常处理），默认端口 8081
-  - frontend/：Vite + Vue 3 + TypeScript（strict）+ Vue Router + Pinia + Axios + Element Plus（按需引入），开发端口 5173，/api 代理到 http://localhost:8081
+  代码位置（两者均为 git submodule，顶层只记录 commit 指针）：
+  - backend/：submodule（https://github.com/poppinej/my-first-demo-back.git，分支 main），JDK 17 + Spring Boot 3.4.4 + Maven 单模块，Maven 坐标 com.learn:backend:0.0.1-SNAPSHOT，包根 com.learn.app（controller 放 HTTP 入口，config 放配置，common 放统一响应与异常处理），默认端口 8081
+  - frontend/：submodule（https://github.com/poppinej/my-first-demo-front.git，分支 main），Vite + Vue 3 + TypeScript（strict）+ Vue Router + Pinia + Axios + Element Plus（按需引入），开发端口 5173，/api 代理到 http://localhost:8081
   - src/：仅保留目录说明，不存放代码
 
   构建与验收：
   - JDK 17 是环境前提（mvn 必须运行在 17 上），由 maven-enforcer 校验；未满足时门禁直接失败
   - 门禁命令通过 mvn -f backend/pom.xml 与 npm --prefix frontend 进入子目录，不修改 check.mjs
+  - 代码改动先提交到对应子仓库并推送到 main，再在顶层提交子模块指针；顶层不直接跟踪 frontend/ 与 backend/ 的文件
   - 统一响应体 {code, message, data}：0 成功、4xxxx 客户端、5xxxx 服务端
   - 代码格式：后端 spotless（AOSP），前端 prettier；两端均有 lint / typecheck / test 脚本
 
