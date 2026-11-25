@@ -1,0 +1,20 @@
+{
+  "$comment": "Harness 门禁配置。gates 中每个键是执行阶段，值为命令数组（按顺序执行）或 { skip: true, commands: [] }。后端命令用 -f 指定 pom，前端命令用 --prefix 指定目录，执行器不需要改动；JDK 17 属于环境前提，见 README。",
+  "gates": {
+    "openspec": ["openspec validate --all --strict --no-interactive"],
+    "format": [
+      "mvn -f backend/pom.xml -q spotless:check",
+      "npm --prefix frontend run format:check"
+    ],
+    "lint": ["npm --prefix frontend run lint"],
+    "typecheck": [
+      "mvn -f backend/pom.xml -q -DskipTests clean compile",
+      "npm --prefix frontend run typecheck"
+    ],
+    "test": [
+      "mvn -f backend/pom.xml test",
+      "npm --prefix frontend run test:unit"
+    ],
+    "e2e": []
+  }
+}

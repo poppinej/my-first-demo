@@ -1,0 +1,99 @@
+# my-first-project
+
+一个按 **Harness + OpenSpec + Superpowers** 三层理念初始化的 AI Coding 项目骨架。
+
+- **Harness（外层支架）**：把 AI 协作需要的东西工程化——入口契约、门禁、模板、可审计记录，让代理的行为可约束、可验证、可复现。
+- **OpenSpec（意图层）**：规格驱动开发。先对齐「要做什么」，每次变更都有 proposal / specs / design / tasks，完成后归档为系统能力的真源。
+- **Superpowers（过程层）**：可组合的技能库。探索、写计划、TDD、子代理实施、代码评审、验证收尾都有对应技能驱动。
+
+## 快速开始
+
+```powershell
+# 1. 检查环境：后端要求 JDK 17，Maven 通过 JAVA_HOME 选择 JDK
+java -version      # 期望 17.x
+mvn -v             # 输出中的 Java version 期望为 17
+node -v            # 需要 >= 22.20（OpenSpec CLI 依赖）
+openspec --version
+
+# 2. 安装前端依赖（首次或依赖变更后）
+npm --prefix frontend ci
+
+# 3. 启动后端（默认 8081；被占用时用 SERVER_PORT 覆盖）
+mvn -f backend/pom.xml spring-boot:run
+
+# 4. 另开终端启动前端（默认 5173，/api 代理到后端 8081）
+npm --prefix frontend run dev
+
+# 5. 浏览器打开 http://localhost:5173 ，首页应显示服务状态 UP
+
+# 6. 提交前跑门禁
+node .harness/gates/check.mjs        # 全量
+node .harness/gates/check.mjs --fast # 跳过 test / e2e
+```
+
+> JDK 未切到 17 时门禁会以 `Detected JDK version ... is not in the allowed range [17,)` 直接失败，这是有意设计，不是环境故障。
+
+## 目录结构
+
+| 路径 | 作用 |
+| --- | --- |
+| [AGENTS.md](./AGENTS.md) | AI 协作契约，所有工具的入口 |
+| `openspec/` | 规格真源与变更记录 |
+| `openspec/specs/` | 系统当前能力（由变更归档累积而来） |
+| `openspec/changes/` | 进行中的变更；`archive/` 为历史 |
+| `.qoder/skills/` | 技能库：OpenSpec 6 个 + Superpowers 15 个 |
+| `.qoder/rules/` | 常驻规则，每次会话注入 |
+| `.harness/` | 门禁配置、执行器、文档模板 |
+| `docs/` | 愿景、设计、计划、架构决策 |
+| `backend/` | 后端服务：Spring Boot + Maven（包根 `com.learn.app`） |
+| `frontend/` | 前端应用：Vite + Vue 3 + TypeScript（开发端口 5173） |
+| `src/` | 目录说明，不存放代码 |
+
+## 工作流一图流
+
+```
+探索 ──► 提案 ──► 计划 ──► 实施(TDD) ──► 验证归档
+(设计)   (openspec)  (plans)   (代码)       (门禁+review)
+   ▲                                                  │
+   └────────────── 发现设计不成立则回退 ◄──────────────┘
+```
+
+## 技术栈
+
+| 层 | 技术 | 关键约定 |
+| --- | --- | --- |
+| 后端 | JDK 17 + Spring Boot 3.4.4 + Maven | 坐标 `com.learn:backend:0.0.1-SNAPSHOT`，包根 `com.learn.app`，HTTP 入口在 `controller` 包，默认端口 `8081` |
+| 前端 | Vite + Vue 3 + TypeScript（strict）+ Vue Router + Pinia + Axios + Element Plus | 开发端口 `5173`，`/api` 代理到 `http://localhost:8081`，业务代码不写后端地址 |
+| 契约 | 统一响应体 `{code, message, data}` | `0` 成功、`4xxxx` 客户端、`5xxxx` 服务端 |
+
+常用环境变量：`SERVER_PORT`（后端端口）、`APP_NAME` / `APP_VERSION`（应用标识）、`CORS_ALLOWED_ORIGINS`（允许的前端来源，逗号分隔）。
+
+### 后端包结构
+
+- `controller/`：所有 HTTP 入口（`@RestController`），含可整段删除的健康检查示例
+- `common/`：统一响应体、错误码、业务异常与全局异常处理
+- `config/`：Spring 配置（如 CORS），不放接口
+
+新增接口时把控制器放进 `controller/`，不要散落在 `config/` 或业务目录里。
+
+### 换包名
+
+包根 `com.learn.app` 需要同步三处，改完用 `mvn -f backend/pom.xml -q -DskipTests compile` 暴露遗漏：
+
+1. 源码目录 `backend/src/main/java/com/learn/app/` 与 `backend/src/test/java/com/learn/app/`
+2. 每个文件的 `package` 声明与跨包 `import`
+3. `backend/pom.xml` 的 Maven 坐标（`groupId` / `artifactId`）
+
+### 技术栈变更后需同步的四处
+
+1. `openspec/config.yaml` → `context`（技术栈与约定）
+2. `.harness/config.json` → `gates`（format / lint / typecheck / test 命令）
+3. 根 `README.md` → 快速开始与端口说明
+4. `src/README.md` → 同步清单（与本段保持一致）
+
+## 来源与许可
+
+- 规格工作流与技能：[Fission-AI/OpenSpec](https://github.com/Fission-AI/OpenSpec)（MIT）
+- 技能内容：[obra/superpowers](https://github.com/obra/superpowers)（MIT）
+
+Superpowers 技能以 vendored 方式复制到 `.qoder/skills/`，以便离线使用与版本锁定；升级方式见 `.qoder/skills/README.md`。

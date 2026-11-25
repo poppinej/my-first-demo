@@ -1,0 +1,38 @@
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+out/
+coverage/
+*.tsbuildinfo
+
+# Java / Maven 构建产物
+target/
+*.class
+*.jar
+*.war
+.flattened-pom.xml
+.mvn/timing.properties
+
+# 环境与密钥（绝不提交）
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# 日志与临时文件
+*.log
+tmp/
+.tmp/
+.DS_Store
+Thumbs.db
+
+# 编辑器
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json.example
+
+# AI 工具本地缓存（技能与规则需提交）
+.openspec-cache/

@@ -1,0 +1,53 @@
+schema: spec-driven
+
+context: |
+  Language: zh-CN
+  All artifacts must be written in zh-CN.
+  Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+
+  项目：my-first-project
+  代码位置：
+  - backend/：JDK 17 + Spring Boot 3.4.4 + Maven 单模块，Maven 坐标 com.learn:backend:0.0.1-SNAPSHOT，包根 com.learn.app（controller 放 HTTP 入口，config 放配置，common 放统一响应与异常处理），默认端口 8081
+  - frontend/：Vite + Vue 3 + TypeScript（strict）+ Vue Router + Pinia + Axios + Element Plus（按需引入），开发端口 5173，/api 代理到 http://localhost:8081
+  - src/：仅保留目录说明，不存放代码
+
+  构建与验收：
+  - JDK 17 是环境前提（mvn 必须运行在 17 上），由 maven-enforcer 校验；未满足时门禁直接失败
+  - 门禁命令通过 mvn -f backend/pom.xml 与 npm --prefix frontend 进入子目录，不修改 check.mjs
+  - 统一响应体 {code, message, data}：0 成功、4xxxx 客户端、5xxxx 服务端
+  - 代码格式：后端 spotless（AOSP），前端 prettier；两端均有 lint / typecheck / test 脚本
+
+  协作契约：仓库根目录 AGENTS.md 是唯一入口，其中定义了会话启动协议、五阶段工作流与完成定义（DoD）。
+
+  工作约定：
+  - openspec/specs/ 是系统当前能力的唯一真源；任何行为变更必须先有 change
+  - 一个 change 只解决一个主题，目录名使用 kebab-case
+  - 归档（archive）时由 OpenSpec 将 delta specs 合并进 specs/
+  - 实现遵循 TDD：先写失败测试，再写最小实现，最后重构
+  - 代码与规格冲突时先修正规格，不允许让代码成为事实上的规格
+  - 文档使用中文，代码标识符与结构关键字保留英文
+
+rules:
+  proposal:
+    - 明确写出“不做”的边界（Out of Scope）
+    - 说明为什么现在要做，以及推迟的代价
+  specs:
+    - 每个 Requirement 至少包含一个 Scenario，使用 WHEN / THEN
+    - 描述可观察的产品行为，而非内部实现细节
+  design:
+    - 记录被否决的方案及否决理由
+    - 标注风险、回滚方式与兼容性影响
+  tasks:
+    - 每个任务可在 2-5 分钟内完成，并写出涉及的文件路径
+    - 任务按可独立验证的顺序排列，测试任务排在实现任务之前
+
+operations:
+  apply:
+    guidance:
+      - 开始前重读 tasks.md 与 design.md，确认任务顺序
+      - 每完成一组任务运行一次 node .harness/gates/check.mjs
+      - 实现中发现规格歧义时暂停并提问，不要自行扩大范围
+  archive:
+    guidance:
+      - 归档前运行 openspec validate --all --strict
+      - 确认 tasks.md 全部勾选，未完成项显式拆到新的 change
