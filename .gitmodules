@@ -1,0 +1,8 @@
+[submodule "frontend"]
+	path = frontend
+	url = https://github.com/poppinej/my-first-demo-front.git
+	branch = main
+[submodule "backend"]
+	path = backend
+	url = https://github.com/poppinej/my-first-demo-back.git
+	branch = main
