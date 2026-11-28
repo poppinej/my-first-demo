@@ -3,13 +3,13 @@
 本目录不存放代码。实现分别位于：
 
 - `backend/`：git submodule（`https://github.com/poppinej/my-first-demo-back.git`），JDK 17 + Spring Boot 3.4.4 + Maven，包根 `com.learn.app`，默认端口 `8081`
-- `frontend/`：git submodule（`https://github.com/poppinej/my-first-demo-front.git`），Vite + Vue 3 + TypeScript（strict），开发端口 `5173`，`/api` 代理到 `http://localhost:8081`
+- `frontend/`：git submodule（`https://github.com/poppinej/my-first-demo-front.git`），Next.js（App Router）+ React + TypeScript（strict）+ Tailwind CSS，开发端口 `5173`，服务端组件直连后端（`BACKEND_URL`，默认 `http://localhost:8081`）
 
 约定：
 
 - 首次克隆顶层仓库后先执行 `git submodule update --init`；两个目录是独立仓库，代码改动在子仓库内提交并推送，再回顶层更新指针。
 - 先有 `openspec/changes/<id>/` 中的规格与任务，再在 `backend/` 或 `frontend/` 写代码。
-- 测试与实现相邻存放：后端在 `backend/src/test/java`，前端为同目录 `*.spec.ts`；每个任务遵循 RED → GREEN → REFACTOR，提交信息说明「为什么」。
+- 测试与实现相邻存放：后端在 `backend/src/test/java`，前端为同目录 `*.test.ts` / `*.test.tsx`；每个任务遵循 RED → GREEN → REFACTOR，提交信息说明「为什么」。
 - 后端 HTTP 入口统一放在 `com.learn.app.controller`，配置类放 `config`，统一响应与异常处理放 `common`。
 - 新增依赖前先在 `docs/decisions/` 说明理由（必要时写 ADR）。
 

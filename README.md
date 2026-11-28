@@ -21,10 +21,13 @@ openspec --version
 # 2. 安装前端依赖（首次或依赖变更后）
 npm --prefix frontend ci
 
+# 2.1 可选：覆盖前端访问的后端地址（不设则用默认值 http://localhost:8081）
+Copy-Item frontend/.env.example frontend/.env.local
+
 # 3. 启动后端（默认 8081；被占用时用 SERVER_PORT 覆盖）
 mvn -f backend/pom.xml spring-boot:run
 
-# 4. 另开终端启动前端（默认 5173，/api 代理到后端 8081）
+# 4. 另开终端启动前端（默认 5173；首页由服务端直接请求后端，不再走 /api 代理）
 npm --prefix frontend run dev
 
 # 5. 浏览器打开 http://localhost:5173 ，首页应显示服务状态 UP
@@ -50,7 +53,7 @@ node .harness/gates/check.mjs --fast # 跳过 test / e2e
 | `docs/` | 愿景、设计、计划、架构决策 |
 | `.gitmodules` | 子仓库声明：`frontend/`、`backend/` |
 | `backend/` | **submodule**：[my-first-demo-back](https://github.com/poppinej/my-first-demo-back)，Spring Boot + Maven（包根 `com.learn.app`） |
-| `frontend/` | **submodule**：[my-first-demo-front](https://github.com/poppinej/my-first-demo-front)，Vite + Vue 3 + TypeScript（开发端口 5173） |
+| `frontend/` | **submodule**：[my-first-demo-front](https://github.com/poppinej/my-first-demo-front)，Next.js（App Router）+ React + TypeScript（开发端口 5173） |
 | `src/` | 目录说明，不存放代码 |
 
 > 顶层仓库只保留治理文件（规格、文档、门禁、技能），`frontend/` 与 `backend/` 是 git submodule。改代码请先在子仓库内提交并推送，再回顶层更新指针；顶层提交只包含规格、文档、门禁与指针变化。
@@ -69,10 +72,10 @@ node .harness/gates/check.mjs --fast # 跳过 test / e2e
 | 层 | 技术 | 关键约定 |
 | --- | --- | --- |
 | 后端 | JDK 17 + Spring Boot 3.4.4 + Maven | 坐标 `com.learn:backend:0.0.1-SNAPSHOT`，包根 `com.learn.app`，HTTP 入口在 `controller` 包，默认端口 `8081` |
-| 前端 | Vite + Vue 3 + TypeScript（strict）+ Vue Router + Pinia + Axios + Element Plus | 开发端口 `5173`，`/api` 代理到 `http://localhost:8081`，业务代码不写后端地址 |
+| 前端 | Next.js（App Router）+ React 19 + TypeScript（strict）+ Tailwind CSS | 开发端口 `5173`，首页由服务端组件直接请求 `BACKEND_URL`（默认 `http://localhost:8081`），业务代码不写后端地址 |
 | 契约 | 统一响应体 `{code, message, data}` | `0` 成功、`4xxxx` 客户端、`5xxxx` 服务端 |
 
-常用环境变量：`SERVER_PORT`（后端端口）、`APP_NAME` / `APP_VERSION`（应用标识）、`CORS_ALLOWED_ORIGINS`（允许的前端来源，逗号分隔）。
+常用环境变量：`SERVER_PORT`（后端端口）、`APP_NAME` / `APP_VERSION`（应用标识）、`CORS_ALLOWED_ORIGINS`（允许的前端来源，逗号分隔）、`BACKEND_URL`（前端服务端访问后端的地址，默认 `http://localhost:8081`）。
 
 ### 后端包结构
 

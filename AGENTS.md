@@ -78,7 +78,7 @@ my-first-project/
 │   ├── plans/               # 计划阶段产出的实施计划
 │   └── decisions/           # 架构决策记录（ADR）
 ├── .gitmodules              # 子仓库声明：frontend / backend（含 url 与 branch）
-├── frontend/                # submodule：Vite + Vue 3 + TypeScript（远程 my-first-demo-front）
+├── frontend/                # submodule：Next.js（App Router）+ React + TypeScript（远程 my-first-demo-front）
 ├── backend/                 # submodule：JDK 17 + Spring Boot 3.4.4 + Maven（远程 my-first-demo-back）
 └── src/                     # 目录说明，不存放代码
 ```
@@ -89,7 +89,7 @@ my-first-project/
 
 | 目录 | 远程仓库 | 技术栈 | 分支 |
 | --- | --- | --- | --- |
-| `frontend/` | `https://github.com/poppinej/my-first-demo-front.git` | Vite + Vue 3 + TypeScript（strict）+ Element Plus，开发端口 5173 | `main` |
+| `frontend/` | `https://github.com/poppinej/my-first-demo-front.git` | Next.js（App Router）+ React + TypeScript（strict）+ Tailwind CSS，开发端口 5173 | `main` |
 | `backend/` | `https://github.com/poppinej/my-first-demo-back.git` | JDK 17 + Spring Boot 3.4.4 + Maven，包根 `com.learn.app`，端口 8081 | `main` |
 
 - **首次克隆**：`git clone --recurse-submodules <顶层仓库>`，或克隆后执行 `git submodule update --init --recursive`

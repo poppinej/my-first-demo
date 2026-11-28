@@ -8,7 +8,7 @@ context: |
   项目：my-first-project
   代码位置（两者均为 git submodule，顶层只记录 commit 指针）：
   - backend/：submodule（https://github.com/poppinej/my-first-demo-back.git，分支 main），JDK 17 + Spring Boot 3.4.4 + Maven 单模块，Maven 坐标 com.learn:backend:0.0.1-SNAPSHOT，包根 com.learn.app（controller 放 HTTP 入口，config 放配置，common 放统一响应与异常处理），默认端口 8081
-  - frontend/：submodule（https://github.com/poppinej/my-first-demo-front.git，分支 main），Vite + Vue 3 + TypeScript（strict）+ Vue Router + Pinia + Axios + Element Plus（按需引入），开发端口 5173，/api 代理到 http://localhost:8081
+  - frontend/：submodule（https://github.com/poppinej/my-first-demo-front.git，分支 main），Next.js（App Router）+ React + TypeScript（strict）+ Tailwind CSS，开发端口 5173，首页由服务端组件直连后端（地址取自 BACKEND_URL 环境变量，默认 http://localhost:8081，业务代码不写后端地址），单元测试用 Vitest + Testing Library（*.test.ts / *.test.tsx）
   - src/：仅保留目录说明，不存放代码
 
   构建与验收：
