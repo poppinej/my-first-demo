@@ -9,6 +9,7 @@
 | [0001](./0001-adopt-harness-openspec-superpowers.md) | 采用 Harness + OpenSpec + Superpowers 三层架构 | 已采纳 | 2026-11-24 |
 | [0002](./0002-adopt-aiworkspace-submodules.md) | 升级为 AIWorkSpace：前端与后端拆为 git submodule | 已采纳 | 2026-11-25 |
 | [0003](./0003-swap-frontend-to-nextjs.md) | 前端从 Vite + Vue 3 切换为 Next.js（服务端渲染） | 已采纳 | 2026-11-28 |
+| [0004](./0004-database-conventions.md) | 数据库设计规范：雪花主键与不建物理外键 | 已采纳 | 2026-11-28 |
 
 ## 何时写 ADR
 
