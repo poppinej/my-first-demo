@@ -43,7 +43,7 @@
 ## 7. 提交
 
 - [ ] 7.1 在 `frontend/` 子仓库提交并推送到 `main`，验证 `git -C frontend log --oneline -1` 为新提交且 `git -C frontend status` 干净
-- [ ] 7.2 在顶层 `git add frontend` 并提交治理文件，验证 `git submodule status` 指向 7.1 的 commit
+- [x] 7.2 在顶层 `git add frontend` 并提交治理文件，验证 `git submodule status` 指向 7.1 的 commit
 
 ## Workflow follow-up
 

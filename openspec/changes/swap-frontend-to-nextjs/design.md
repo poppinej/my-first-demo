@@ -136,6 +136,12 @@ EXIT=1
 - 4.2 错误态与恢复：停止后端后请求首页仍返回 200，初始 HTML 含「后端不可达」与「重新检查」；重启后端后在浏览器中点击「重新检查」，页面更新为「服务状态：UP」「应用：learn-app」「版本：0.0.1-SNAPSHOT」，错误卡片消失（Server Action + `revalidatePath('/')` 生效）。
 - 4.3 地址字面量：`http://localhost:8081` 仅出现在 `frontend/lib/api.ts` 默认值、`frontend/.env.example` 与 `frontend/README.md` 说明中；`app/` 与 `components/` 不含该字面量。本机 `rg` 不在 PATH，改用编辑器内置搜索（语义等价）执行。
 
+### 提交与推送状态（2026-11-28）
+
+- 子仓库 `frontend` 本地提交：`e1b2fc5`（refactor: frontend switch from Vite+Vue 3 to Next.js SSR），内容为 35 个文件的栈替换。
+- 顶层本地提交：`a2afa49`（docs(spec): adopt Next.js frontend and drop the todo-list change）；`git submodule status` 中 `frontend` 指向 `e1b2fc5`，两个仓库工作区均干净。
+- **推送未完成**：`git -C frontend push origin main` 在本机网络下失败，错误为 `OpenSSL SSL_read: Connection was reset, errno 10054` 与 `Failed to connect to github.com port 443: Timed out`。任务 7.1 的「推送到 main」因此保持未勾选；网络恢复后按顺序重试：`git -C frontend push origin main`，再 `git push origin main`。
+
 ## Open Questions
 
 - Next.js 精确版本在实施第一步锁定（取当时最新稳定版），不影响规格与任务拆分。
