@@ -22,8 +22,8 @@
 
 ## 4. 提交与指针
 
-- [ ] 4.1 在 `frontend/` 子仓库提交并推送 `main`：提交信息说明「为什么引入 shadcn/ui 基座」（B0 一次引入、8 个单元消费），文件范围限定 `components.json`、`lib/utils.ts`、`components/ui/`、`app/globals.css`、`app/layout.tsx`、`package.json`、`package-lock.json`、`vitest.config.ts`、`ui-foundation.test.tsx`
-- [ ] 4.2 顶层仓库 `git add frontend openspec/changes/add-ui-foundation` 提交子模块指针与本 change 文档，运行 `openspec validate --all --strict` 确认通过
+- [x] 4.1 在 `frontend/` 子仓库提交并推送 `main`：提交信息说明「为什么引入 shadcn/ui 基座」（B0 一次引入、8 个单元消费），文件范围限定 `components.json`、`lib/utils.ts`、`components/ui/`、`app/globals.css`、`app/layout.tsx`、`package.json`、`package-lock.json`、`vitest.config.ts`、`ui-foundation.test.tsx`
+- [x] 4.2 顶层仓库 `git add frontend openspec/changes/add-ui-foundation` 提交子模块指针与本 change 文档，运行 `openspec validate --all --strict` 确认通过
 
 ## Workflow follow-up
 
