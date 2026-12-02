@@ -22,7 +22,7 @@
 ## 4. 提交与指针
 
 - [x] 4.1 在 `frontend/` 子仓库提交并推送 `main`：提交信息说明「首页缺少 AI 助手入口，补悬浮入口与本地占位对话页」，文件范围限定 `components/home/ai-entry.tsx`、`components/home/ai-entry.test.tsx`、`components/ui/textarea.tsx`、`app/assistant/page.tsx`、`app/assistant/page.test.tsx`、`app/page.tsx`
-- [ ] 4.2 顶层仓库 `git add frontend openspec/changes/add-homepage-ai-entry` 提交子模块指针与本 change 文档，运行 `openspec validate --all --strict` 确认通过
+- [x] 4.2 顶层仓库 `git add frontend openspec/changes/add-homepage-ai-entry` 提交子模块指针与本 change 文档，运行 `openspec validate --all --strict` 确认通过
 
 ## Workflow follow-up
 
