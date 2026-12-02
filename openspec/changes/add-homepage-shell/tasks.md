@@ -21,7 +21,7 @@
 ## 4. 提交与指针
 
 - [x] 4.1 在 `frontend/` 子仓库提交并推送 `main`：提交信息说明「为什么把首页切换为产品骨架、健康检查迁 /health」，文件范围限定 `components/home/`、`app/page.tsx`、`app/health/`
-- [ ] 4.2 顶层仓库 `git add frontend openspec/changes/add-homepage-shell` 提交子模块指针与本 change 文档，运行 `openspec validate --all --strict` 确认通过
+- [x] 4.2 顶层仓库 `git add frontend openspec/changes/add-homepage-shell` 提交子模块指针与本 change 文档，运行 `openspec validate --all --strict` 确认通过
 
 ## Workflow follow-up
 
