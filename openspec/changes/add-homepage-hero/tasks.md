@@ -20,7 +20,7 @@
 ## 4. 提交与指针
 
 - [x] 4.1 在 `frontend/` 子仓库提交并推送 `main`：提交信息说明「首页首屏缺少品牌表达与检索入口，新增 hero 单元并挂入 shell 插槽」，文件范围限定 `components/home/hero.tsx`、`components/home/hero.test.tsx`、`public/hero-bg.jpg`、`app/page.tsx`
-- [ ] 4.2 顶层仓库 `git add frontend openspec/changes/add-homepage-hero` 提交子模块指针与本 change 文档，运行 `openspec validate --all --strict` 确认通过
+- [x] 4.2 顶层仓库 `git add frontend openspec/changes/add-homepage-hero` 提交子模块指针与本 change 文档，运行 `openspec validate --all --strict` 确认通过
 
 ## Workflow follow-up
 
