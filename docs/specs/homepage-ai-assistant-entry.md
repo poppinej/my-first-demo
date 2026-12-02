@@ -3,7 +3,7 @@
 > **一句话描述**：可从首页任意位置一键唤起的 AI 助手入口（悬浮按钮 + 独立前端对话页骨架）。
 > **数据依赖**：无后端依赖（入口与对话页均为纯前端，占位应答；真实对话能力由后续独立 spec 交付）。
 > **独立交付**：可独立开发、独立测试、独立交付（纯前端）。
-> **技术约束**：React 19 + Next.js App Router（next 16）+ TypeScript strict + Tailwind CSS + shadcn/ui（Button、Input、Card、ScrollArea），mobile-first 响应式。
+> **技术约束**：React 19 + Next.js App Router（next 16）+ TypeScript strict + Tailwind CSS + shadcn/ui（Button、Textarea、Card、ScrollArea），mobile-first 响应式。
 
 ## 1. 模块边界
 
@@ -13,6 +13,7 @@
 |---|---|
 | 悬浮入口按钮 | 首页固定悬浮（fixed 定位），任意滚动位置可见可点 |
 | 跳转独立对话页 | 点击入口跳转 `/assistant` 独立路由页面 |
+| 返回首页入口 | 对话页页头提供「返回首页」链接（`/`），键盘可达 |
 | 对话页骨架 | 消息列表区 + 输入框，纯前端本地状态 |
 | 本地占位对话 | 发送消息追加至本地列表并立即收到占位应答，零网络请求 |
 
@@ -25,7 +26,7 @@
 
 ### 1.3 前置依赖与假设
 
-- shadcn/ui 需引入 `Button`、`Input`、`Card`（可选 `ScrollArea`）。
+- shadcn/ui 需引入 `Button`、`Textarea`、`Card`（可选 `ScrollArea`）；`Textarea` 由 ui-foundation 单元追加，用于多行消息输入。
 - 占位应答文案为固定常量（如 `"（AI 回复能力即将上线）"`），不模拟任何真实语义。
 - 消息仅存于组件本地 state，刷新即清空。
 
@@ -48,7 +49,7 @@
 
 - **WHEN** 用户进入 `/assistant`
 - **THEN** 页面渲染消息列表区域与输入框
-- **AND** 布局为「列表区自适应 + 输入区固定底部」结构
+- **AND** 布局为「列表区自适应 + 输入区固定底部」结构（`h-dvh` + flex：列表区 `flex-1 overflow-y-auto`，输入区为贴底 `footer`）
 
 #### Scenario 4: 发送消息并获得占位应答
 
@@ -56,6 +57,7 @@
 - **THEN** 消息列表追加用户消息一条
 - **AND** 立即追加本地占位应答一条（无任何网络请求）
 - **AND** 输入框清空、列表滚动至最新消息
+- **AND** 支持 `Enter` 发送、`Shift+Enter` 仅换行不发送、输入法组合期间 `Enter` 不发送
 
 ### 异常路径
 
@@ -70,11 +72,12 @@
 - **WHEN** 用户输入超过 500 字符
 - **THEN** 输入框阻止继续输入（`maxLength=500`）
 - **AND** 已输入内容可正常发送
+- **AND** 输入框为多行控件，随内容自动增高（上限约 6 行，达到上限后内部滚动）
 
 #### Scenario 7: 移动端键盘遮挡
 
 - **WHEN** 移动端聚焦输入框唤起软键盘
-- **THEN** 输入区保持可见（适配视口变化）
+- **THEN** 输入区保持可见（根节点使用 `h-dvh` 动态视口高度，适配视口变化）
 - **AND** 已发送消息不被遮挡丢失
 
 ## 3. 数据结构
@@ -127,7 +130,7 @@ export default function AiEntry({ className }: AiEntryProps): JSX.Element
 export default function AssistantPage(props: AssistantPageProps): JSX.Element
 ```
 
-- 入口按钮点击 → `router.push('/assistant')`。
+- 入口以 `next/link` 渲染为链接（`href="/assistant"`），等价于 `router.push('/assistant')`，并支持右键/中键在新标签打开。
 - 对话页 state：`messages: ChatMessage[]`；发送行为：trim 为空则忽略（Scenario 5），否则追加用户消息 + 占位应答两条。
 - 文件位置：`frontend/components/home/ai-entry.tsx`、`frontend/app/assistant/page.tsx`，测试 `ai-entry.test.tsx`、`frontend/app/assistant/page.test.tsx`。
 
@@ -153,7 +156,7 @@ export default function AssistantPage(props: AssistantPageProps): JSX.Element
 
 ### 技术约束验收
 
-- [ ] UI 使用 shadcn/ui `Button` / `Input` / `Card`
+- [ ] UI 使用 shadcn/ui `Button` / `Textarea` / `Card`
 - [ ] 样式全部使用 Tailwind 类，无自定义 CSS 文件
 - [ ] TypeScript strict 下通过 `npm --prefix frontend run typecheck`
 

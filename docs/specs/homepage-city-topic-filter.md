@@ -41,19 +41,19 @@
 
 #### Scenario 2: 选择城市
 
-- **WHEN** 用户选中城市 "Beijing"
+- **WHEN** 用户选中城市「北京」
 - **THEN** 页面 URL 更新为含 `?city=beijing`
 - **AND** hot-posts 与 top-attractions 两个区块带 `city=beijing` 重新取数并刷新
 
 #### Scenario 3: 选择主题
 
-- **WHEN** 用户选中主题 "Food"
+- **WHEN** 用户选中主题「美食」
 - **THEN** URL 更新为含 `?topic=food`
 - **AND** 两个联动区块带 `topic=food` 重新取数
 
 #### Scenario 4: 双维度并存
 
-- **WHEN** 已选中 `?city=beijing` 后再选主题 "Food"
+- **WHEN** 已选中 `?city=beijing` 后再选主题「美食」
 - **THEN** URL 更新为 `?city=beijing&topic=food`
 - **AND** 两个联动区块带两参数重新取数
 
@@ -98,19 +98,25 @@ export interface FilterOption {
 
 /** 城市选项常量（占位，待产品定稿） */
 export const CITIES: FilterOption[] = [
-  { value: 'beijing', label: 'Beijing' },
-  { value: 'shanghai', label: 'Shanghai' },
-  { value: 'chengdu', label: 'Chengdu' },
-  { value: 'xian', label: "Xi'an" },
+  { value: 'beijing', label: '北京' },
+  { value: 'shanghai', label: '上海' },
+  { value: 'chengdu', label: '成都' },
+  { value: 'xian', label: '西安' },
 ];
 
 /** 主题选项常量（占位，待产品定稿） */
 export const TOPICS: FilterOption[] = [
-  { value: 'food', label: 'Food' },
-  { value: 'history', label: 'History' },
-  { value: 'nature', label: 'Nature' },
-  { value: 'city-walk', label: 'City Walk' },
+  { value: 'food', label: '美食' },
+  { value: 'history', label: '历史' },
+  { value: 'nature', label: '自然' },
+  { value: 'city-walk', label: '城市漫步' },
 ];
+
+/** Select 的「全部」哨兵值：Radix Select 不允许空字符串作为选项值 */
+export const ALL_VALUE = 'all';
+
+/** 判断 URL 参数值是否属于给定选项清单；未提供或不在清单内均视为非法 */
+export function isKnownValue(value: string | undefined, options: FilterOption[]): value is string;
 
 export interface CityTopicFilterProps {
   /** 城市选项；缺省使用 CITIES 常量 */
@@ -141,8 +147,9 @@ export interface CityTopicFilterProps {
 export default function CityTopicFilter(props: CityTopicFilterProps): JSX.Element
 ```
 
-- 选择动作：写 URL 查询参数（`router.replace` / `router.push` 保留其余参数），触发 App Router 的 `searchParams` 变化与 server component 重取数。
+- 选择动作：写 URL 查询参数（`router.push` 保留其余参数），触发 App Router 的 `searchParams` 变化与 server component 重取数。
 - 重置动作：同时移除 `city` 与 `topic` 两个参数。
+- 非法值处理：`filter-options.ts` 的 `isKnownValue` 在首页装配点（`app/page.tsx`）拦截，非法值不透传给两个联动区块。
 - 文件位置：组件 `frontend/components/home/city-topic-filter.tsx`，常量同目录 `filter-options.ts`，测试 `city-topic-filter.test.tsx`。
 
 ## 4. 验收标准（ACCEPTANCE Checklist）

@@ -14,7 +14,7 @@
 | 六个具名插槽 | hero、platform-nav、ops-cards、city-topic-filter、hot-posts、top-attractions，按固定顺序排布 |
 | 响应式栅格 | mobile-first：移动端单列；桌面端内容区多列栅格、限宽居中 |
 | 空插槽骨架占位 | 未传入内容的插槽渲染 shadcn `Skeleton` 占位，不塌陷 |
-| AI 入口挂载点 | 为悬浮 AI 入口按钮预留根级渲染位（不渲染其内容，仅保证不遮挡布局） |
+| AI 入口挂载点 | 悬浮 AI 入口由首页根级（`app/page.tsx`）渲染在骨架之外；骨架负责在内容底部预留 96px（`pb-24`）安全区，保证入口不遮挡最后一个区块的卡片与链接 |
 
 ### 1.2 不包含的功能（Out of Scope）
 
@@ -43,6 +43,7 @@
 - **WHEN** 视口宽度 >= 1024px
 - **THEN** 内容区限宽居中（如 `max-w-6xl mx-auto`）
 - **AND** 相邻小区块（platform-nav、ops-cards、hot-posts、top-attractions）按栅格多列排布
+- **AND** 两列栅格自 `md` 断点（768px）起生效，因此 >= 1024px 时必然为多列（768–1023px 已提前进入两列）
 
 #### Scenario 3: 移动端单列
 
@@ -69,6 +70,12 @@
 
 - **WHEN** 所有插槽均为空（首页骨架单元先行上线时）
 - **THEN** 页面渲染六个骨架占位区块，布局不塌陷、不空白
+
+#### Scenario 7: 悬浮 AI 入口不遮挡底部内容
+
+- **WHEN** 用户滚动到页面底部（任意视口宽度）
+- **THEN** 最后一个区块的卡片与固定在右下角的 AI 入口无重叠
+- **AND** 卡片跳转链接的点击区域完整可用
 
 ## 3. 数据结构
 
@@ -111,6 +118,7 @@ export default function HomeShell(props: HomeShellProps): JSX.Element
 
 - 插槽顺序为组件内部固定常量，不随传入内容的多少改变。
 - 空插槽判定：`slot === undefined || slot === null` 时渲染 `Skeleton`。
+- 根节点底部固定预留 `pb-24`（96px）安全区，覆盖悬浮入口的 48px 尺寸与 24px 底部偏移（见 Scenario 7）。
 
 ## 4. 验收标准（ACCEPTANCE Checklist）
 
@@ -124,6 +132,7 @@ export default function HomeShell(props: HomeShellProps): JSX.Element
 
 - [ ] mobile-first：移动端（<768px）单列、无横向溢出（Scenario 3）
 - [ ] 桌面端（>=1024px）限宽居中、多列栅格（Scenario 2）
+- [ ] 底部预留 96px 安全区，悬浮 AI 入口不遮挡最后区块（Scenario 7）
 - [ ] 各区块为语义化标签（`<section>` + 可读标题或 `aria-label`）
 
 ### 技术约束验收

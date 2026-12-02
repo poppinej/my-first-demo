@@ -12,8 +12,8 @@
 | 功能 | 说明 |
 |---|---|
 | shadcn/ui 初始化 | 执行 `npx shadcn@latest init`，生成 `components.json`、`lib/utils.ts`（`cn` 工具），向 `app/globals.css` 注入设计变量（Tailwind 4 CSS 变量方案） |
-| 安装 6 个基础组件 | `npx shadcn@latest add button input card skeleton select scroll-area`，产出至 `frontend/components/ui/` |
-| 依赖引入 | 新增 `radix-ui`（Select/ScrollArea 底层）、`class-variance-authority`、`clsx`、`tailwind-merge` 等运行时依赖；`tw-animate-css` 等样式依赖 |
+| 安装 6 个基础组件 | `npx shadcn@latest add button input card skeleton select scroll-area`，产出至 `frontend/components/ui/`；ai-assistant-entry 单元追加第 7 个 `textarea`（多行消息输入） |
+| 依赖引入 | 新增 `radix-ui`（Select/ScrollArea 底层）、`class-variance-authority`、`cn`（内置 clsx + tailwind-merge 语义）、`lucide-react`、`shadcn` 等运行时依赖；`tw-animate-css` 等样式依赖 |
 | 路径别名确认 | 确认 `@/*` 别名与 shadcn 生成路径一致（`@/components/ui/*`、`@/lib/utils`） |
 | 可用性冒烟测试 | 一个冒烟测试文件渲染全部已装组件，作为基座的 GREEN 验收 |
 
@@ -22,7 +22,7 @@
 ### 1.2 不包含的功能（Out of Scope）
 
 - 任何首页区块组件本身（shell/hero 等 8 个单元各自交付）。
-- 品牌主题定制（品牌色、字体、Logo——待品牌定稿，另立任务）。
+- 品牌主题定制本身（品牌色、字体、Logo）——已由 `adopt-wanderchina-brand` 单元交付：`globals.css` 的 `:root` 已注入 WanderChina oklch 色板（primary/ring 等）。
 - 暗色模式（dark mode）。
 - 本清单之外的 shadcn 组件（Dialog、Dropdown 等，用到时再 `add`）。
 - 全站布局组件（Header/Footer，属未来 `site-shell` 单元）。
@@ -43,6 +43,7 @@
 | `Skeleton` | shell（空插槽占位） |
 | `Select` | city-topic-filter（城市/主题选择） |
 | `ScrollArea` | assistant 页（消息列表滚动区，可选） |
+| `Textarea` | assistant 页（多行消息输入，随内容自适应高度） |
 
 ## 2. 核心场景
 
@@ -59,7 +60,7 @@
 
 - **WHEN** 执行 `npx shadcn@latest add button input card skeleton select scroll-area`
 - **THEN** `frontend/components/ui/` 下生成 6 个组件源文件
-- **AND** `package.json` 新增 `radix-ui`、`class-variance-authority`、`clsx`、`tailwind-merge` 等依赖且 `npm install` 成功
+- **AND** `package.json` 新增 `radix-ui`、`class-variance-authority`、`cn`、`lucide-react`、`shadcn`、`tw-animate-css` 等依赖且 `npm install` 成功
 
 #### Scenario 3: 组件可被业务单元使用
 
@@ -77,6 +78,7 @@
 - **WHEN** 执行 `npm --prefix frontend run typecheck`、`run lint`、`run test:unit`、`run build`
 - **THEN** 四项全部通过
 - **AND** `node .harness/gates/check.mjs` 退出码为 0
+- **AND** 注：`run build` 不在门禁脚本内（门禁只含 typecheck/lint/test），需在提交前手动执行一次并记录结果
 
 ### 异常路径
 
@@ -114,14 +116,15 @@ frontend/
     ├── card.tsx
     ├── skeleton.tsx
     ├── select.tsx
-    └── scroll-area.tsx
+    ├── scroll-area.tsx
+    └── textarea.tsx            # ai-assistant-entry 单元追加
 ```
 
 ### 3.2 `components.json` 关键配置
 
 | 字段 | 期望值 | 约束 |
 |---|---|---|
-| `style` | `"new-york"` | shadcn 默认新样式 |
+| `style` | `"radix-nova"` | shadcn 4.x 预设名（对应早期 v3 的 `new-york` 样式） |
 | `rsc` | `true` | App Router 环境标记 |
 | `tsx` | `true` | TypeScript 项目 |
 | `tailwind.css` | `"app/globals.css"` | Tailwind 4 入口 CSS |
@@ -134,12 +137,12 @@ frontend/
 ### 3.3 工具接口
 
 ```typescript
-// frontend/lib/utils.ts（init 生成，勿手改语义）
-import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
-
-export function cn(...inputs: ClassValue[]): string;
+// frontend/lib/utils.ts：薄封装，实际实现来自 `cn` 包（内置 clsx + tailwind-merge 语义）
+export { cn } from 'cn';
 ```
+
+- 依赖表中直接声明 `cn@^0.5.2`，不再单独安装 `clsx` / `tailwind-merge`；冲突类后者优先的语义由 `ui-foundation.test.tsx` 的 `cn` 用例锁定。
+- `components/ui/*` 组件源码统一 `import { cn } from 'cn'`（非相对路径），业务代码统一 `import { cn } from '@/lib/utils'`。
 
 ### 3.4 组件导入契约（业务单元统一用法）
 
@@ -160,12 +163,12 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 - [ ] `components.json` 生成且字段符合 3.2 表（Scenario 1）
 - [ ] `lib/utils.ts` 存在且 `cn` 工具行为符合 Scenario 4
 - [ ] `globals.css` 注入 CSS 设计变量，页面基础样式不被破坏（Scenario 1）
-- [ ] 6 个组件全部生成于 `frontend/components/ui/`（Scenario 2）
+- [ ] 6 个基础组件与追加的 `textarea`（共 7 个）全部生成于 `frontend/components/ui/`（Scenario 2）
 - [ ] 依赖新增记录在 `frontend/package.json`（Scenario 2）
 
 ### 可用性验收（冒烟测试）
 
-- [ ] RED：先写 `frontend/components/ui/ui-foundation.test.tsx`（渲染 Button / Input / Card / Skeleton / Select / ScrollArea 各一个最小用例），组件未装时运行失败并保留 RED 证据（Scenario 6）
+- [ ] RED：先写 `frontend/components/ui/ui-foundation.test.tsx`（渲染 Button / Input / Card / Skeleton / Select / ScrollArea / Textarea 各一个最小用例），组件未装时运行失败并保留 RED 证据（Scenario 6）
 - [ ] GREEN：组件安装后冒烟测试全绿（Scenario 3）
 - [ ] 业务路径导入契约成立（`@/components/ui/*`，见 3.4）
 

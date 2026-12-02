@@ -154,7 +154,7 @@ export function TopAttractionsView({ attractions = [], className }: TopAttractio
 ### 响应式与可访问性
 
 - [ ] mobile-first：移动端网格 2 列（或单列），桌面端 4 列
-- [ ] 评分有可读文本（如 `aria-label="4.7 of 5"`），卡片键盘可达
+- [ ] 评分有可读文本（实际实现 `aria-label="评分 4.7（满分 5）"`），卡片键盘可达
 
 ### 技术约束验收
 

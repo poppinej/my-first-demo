@@ -24,7 +24,7 @@
 ### 1.3 前置依赖与假设
 
 - shadcn/ui 需引入 `Card`（可选 `Button`）组件。
-- `PLATFORMS` 常量中三个平台为占位定义（如 YouTube / Reddit / X），最终平台名单待产品定稿；图标用本地静态资源。
+- `PLATFORMS` 常量中三个平台为占位定义（如 YouTube / Reddit / X），最终平台名单待产品定稿；图标为 lucide 内联 SVG——当前 lucide 版本已移除品牌图标，使用语义近似（YouTube→Play、Reddit→MessageSquare、X→AtSign），兜底图标为 Globe。
 
 ## 2. 核心场景
 
@@ -62,10 +62,10 @@
 - **THEN** 组件按实际传入项数渲染，不做数量校验报错
 - **AND** 默认 `PLATFORMS` 常量保持 3 项为验收基线
 
-#### Scenario 6: 图标加载失败
+#### Scenario 6: 图标缺失
 
-- **WHEN** 某平台图标资源加载失败
-- **THEN** 卡片渲染图标兜底占位（本地默认图标或色块）
+- **WHEN** 某平台条目未提供图标
+- **THEN** 卡片渲染兜底占位图标（Globe）
 - **AND** 名称、简介、外链仍正常可点击
 
 ## 3. 数据结构
@@ -81,8 +81,8 @@ export interface PlatformEntry {
   id: string;
   /** 平台展示名，1–30 字符，必填 */
   name: string;
-  /** 平台图标（图片路径或内联 SVG 节点），必填 */
-  icon: ReactNode;
+  /** 平台图标（内联 SVG 节点），可选；缺省时组件渲染兜底图标 */
+  icon?: ReactNode;
   /** 平台外链，必须是合法 https:// URL，必填 */
   url: string;
   /** 一句话简介，0–60 字符，可选 */
@@ -103,7 +103,7 @@ export interface PlatformNavProps {
 |---|---|---|---|---|
 | `id` | `string` | 是 | kebab-case 唯一 | `"youtube"` / `"reddit"` / `"x"`（占位） |
 | `name` | `string` | 是 | 1–30 字符 | `"YouTube"` / `"Reddit"` / `"X"`（占位） |
-| `icon` | `ReactNode` | 是 | 静态资源路径或 SVG | 本地图标资源 |
+| `icon` | `ReactNode` | 否 | 内联 SVG；缺省渲染兜底图标 | 本地 lucide 通用图标 |
 | `url` | `string` | 是 | 合法 `https://` URL | 平台官方地址 |
 | `description` | `string` | 否 | 0–60 字符 | 各平台一句话简介（占位） |
 
@@ -115,7 +115,7 @@ export default function PlatformNav({ platforms = PLATFORMS, className }: Platfo
 ```
 
 - 每张卡片整体为 `<a target="_blank" rel="noopener noreferrer">`，无内部路由跳转。
-- 文件位置：组件 `frontend/components/home/platform-nav.tsx`，常量同目录 `platforms.ts`，测试 `platform-nav.test.tsx`。
+- 文件位置：组件 `frontend/components/home/platform-nav.tsx`，常量同目录 `platforms.tsx`（含 JSX 图标，故为 `.tsx`），测试 `platform-nav.test.tsx`。
 
 ## 4. 验收标准（ACCEPTANCE Checklist）
 
@@ -123,7 +123,7 @@ export default function PlatformNav({ platforms = PLATFORMS, className }: Platfo
 
 - [ ] 默认渲染恰好三张平台入口卡片（名称 + 图标 + 简介）（Scenario 1）
 - [ ] 点击卡片新标签页打开正确 URL，且带 `rel="noopener noreferrer"`（Scenario 2）
-- [ ] 图标加载失败渲染兜底占位，链接仍可用（Scenario 6）
+- [ ] 图标缺失渲染兜底占位，链接仍可用（Scenario 6）
 
 ### 响应式与可访问性
 
