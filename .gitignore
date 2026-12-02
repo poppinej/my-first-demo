@@ -25,6 +25,7 @@ target/
 *.log
 tmp/
 .tmp/
+.tmp-verify/
 .DS_Store
 Thumbs.db
 

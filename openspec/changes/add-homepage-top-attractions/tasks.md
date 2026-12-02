@@ -34,7 +34,7 @@
 - [x] 5.3 运行 `node .harness/gates/check.mjs`（同一 shell 设置 `JAVA_HOME`），确认 8/8 通过
 - [x] 5.4 目检：默认显示 TOP8 网格；`/?city=beijing` 只显示北京景点；停后端后显示「暂无热门景点」且其余区块正常；运营卡片与热门帖子无回归
 - [x] 5.5 在 `backend/` 提交并推送 `main`；在 `frontend/` 提交并推送 `main`
-- [ ] 5.6 顶层提交两个子模块指针与 change 文档，运行 `openspec validate --all --strict` 确认通过
+- [x] 5.6 顶层提交两个子模块指针与 change 文档，运行 `openspec validate --all --strict` 确认通过
 
 ## Workflow follow-up
 
