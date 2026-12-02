@@ -11,6 +11,7 @@
 
 | 功能 | 说明 |
 |---|---|
+| 品牌 wordmark | 标语上方的品牌名「WanderChina」，小屏不折行 |
 | 品牌主视觉背景区 | 使用 `next/image`（`fill` 模式）渲染背景图，作为首屏 LCP 优先加载（`priority`），叠加深色遮罩保证文字可读 |
 | 品牌标语 | 首屏大字号标题，静态文案 |
 | 副标题 | 标语下方一行说明文字，静态文案 |
@@ -19,7 +20,7 @@
 
 ### 1.2 不包含的功能（Out of Scope）
 
-- 搜索结果页本身（`/search` 页面由其他单元交付）。
+- 搜索结果页本身（`/search` 页面由其他单元交付；未落地前提交跳转为 404，属已声明的交付边界，不是本单元缺陷）。
 - 搜索联想词 / 热搜词推荐。
 - 搜索 API（本单元零后端依赖）。
 - 搜索历史记录与持久化。
@@ -48,11 +49,12 @@
 - **WHEN** 用户在搜索框输入 `Chengdu`
 - **AND** 点击提交按钮（或按 Enter）
 - **THEN** 路由跳转至 `/search?q=Chengdu`
+- **AND** 关键词首尾空白在编码前被去除
 - **AND** 关键词经过正确的 URL 编码
 
 #### Scenario 3: 移动端响应式渲染
 
-- **WHEN** 视口宽度 < 768px
+- **WHEN** 视口宽度 < 768px（含 640–767px 区间）
 - **AND** HERO 区渲染完成
 - **THEN** 搜索框与按钮全宽单列排布
 - **AND** 标语、副标题、搜索框垂直堆叠且不被裁切
@@ -136,28 +138,30 @@ export interface HeroProps {
 export default function Hero({ content = DEFAULT_HERO_CONTENT, className }: HeroProps): JSX.Element
 ```
 
-- 内部状态：搜索关键词 `keyword: string`（本地受控 state，`maxLength=100`）。
-- 提交行为：`trim()` 后为空则不跳转（Scenario 5）；否则 `router.push('/search?q=' + encodeURIComponent(keyword))`。
+- 内部状态：搜索关键词 `keyword: string`（本地受控 state，`onChange` 裁剪至 100 字符，同时保留 `maxLength=100`）。
+- 提交行为：`trim()` 后为空则回焦输入框、不跳转、不显示报错弹层（Scenario 5）；否则 `router.push('/search?q=' + encodeURIComponent(trimmed))`。
+- 键盘提交：输入框位于 `<form>` 内、提交按钮 `type="submit"`，按 Enter 触发隐式提交（Scenario 2）。
+- 图片尺寸声明：`sizes="(min-width: 768px) 1152px, 100vw"`，与 `homepage-shell` 的 `max-w-6xl` 对齐。
 - 文件位置：组件 `frontend/components/home/hero.tsx`，测试 `frontend/components/home/hero.test.tsx`。
 
 ## 4. 验收标准（ACCEPTANCE Checklist）
 
 ### 功能验收
 
-- [ ] 首屏渲染背景图、标语、副标题、搜索框（Scenario 1）
-- [ ] 背景图使用 `next/image` 且 `priority` 属性生效
-- [ ] 输入关键词提交后跳转 `/search?q=<URL 编码后的关键词>`（Scenario 2、6）
-- [ ] 空关键词 / 纯空白关键词提交不发生跳转（Scenario 5）
-- [ ] 超长输入被限制在 100 字符内（Scenario 8）
+- [ ] 首屏渲染品牌 wordmark、背景图、标语、副标题、搜索框（Scenario 1）
+- [ ] 背景图使用 `next/image`、`priority` 生效，且 `sizes` 与 shell 限宽一致（桌面 1152px、移动 100vw）
+- [ ] 点击按钮与按 Enter 均可提交并跳转 `/search?q=<URL 编码后的关键词>`（Scenario 2、6）
+- [ ] 空关键词 / 纯空白关键词提交不发生跳转，输入框保持焦点且无报错弹层（Scenario 5）
+- [ ] 超过 100 字符的输入被裁剪至 100 字符，裁剪后内容正常参与跳转（Scenario 8）
 
 ### 异常路径验收
 
-- [ ] 背景图加载失败时渲染兜底深色背景，文案仍可读可交互（Scenario 7）
+- [ ] 背景图加载失败时渲染兜底深色背景，文案可读且仍能提交跳转（Scenario 7）
 - [ ] 含特殊字符的关键词正确 URL 编码，不破坏 query 结构（Scenario 6）
 
 ### 响应式与可访问性
 
-- [ ] mobile-first：移动端（<768px）全宽单列、无裁切（Scenario 3）
+- [ ] mobile-first：移动端（<768px，含 640–767px）全宽单列、无裁切（Scenario 3）
 - [ ] 桌面端（>=768px）内容居中、搜索框限宽、背景 `object-cover`（Scenario 4）
 - [ ] 搜索框带 `aria-label`（或可见 label），提交按钮可通过键盘触发
 - [ ] 背景图提供 `imageAlt` 替代文案
