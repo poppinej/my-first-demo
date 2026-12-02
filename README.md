@@ -1,6 +1,8 @@
-# my-first-project
+# WanderChina
 
-一个按 **Harness + OpenSpec + Superpowers** 三层理念初始化的 AI Coding 项目骨架。
+面向外国游客的中国旅行入口：城市、景点、游记与本地建议，一站式浏览。
+
+本仓库同时是一个按 **Harness + OpenSpec + Superpowers** 三层理念构建的 AI Coding 项目骨架。
 
 - **Harness（外层支架）**：把 AI 协作需要的东西工程化——入口契约、门禁、模板、可审计记录，让代理的行为可约束、可验证、可复现。
 - **OpenSpec（意图层）**：规格驱动开发。先对齐「要做什么」，每次变更都有 proposal / specs / design / tasks，完成后归档为系统能力的真源。
