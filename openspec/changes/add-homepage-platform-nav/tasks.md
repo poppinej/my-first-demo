@@ -20,7 +20,7 @@
 ## 4. 提交与指针
 
 - [x] 4.1 在 `frontend/` 子仓库提交并推送 `main`：提交信息说明「首页平台导航插槽仍是骨架，补三张平台入口卡片并提供新标签外链」，文件范围限定 `components/home/platforms.tsx`、`components/home/platform-nav.tsx`、`components/home/platform-nav.test.tsx`、`app/page.tsx`
-- [ ] 4.2 顶层仓库 `git add frontend openspec/changes/add-homepage-platform-nav` 提交子模块指针与本 change 文档，运行 `openspec validate --all --strict` 确认通过
+- [x] 4.2 顶层仓库 `git add frontend openspec/changes/add-homepage-platform-nav` 提交子模块指针与本 change 文档，运行 `openspec validate --all --strict` 确认通过
 
 ## Workflow follow-up
 
