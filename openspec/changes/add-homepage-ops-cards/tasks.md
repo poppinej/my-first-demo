@@ -37,7 +37,7 @@
 
 - [x] 6.1 在 `backend/` 子仓库提交并推送 `main`：说明「首页运营卡片缺少数据端点，补静态配置驱动的 ops-cards 接口」，文件限定 `HomeController.java`、`OpsCardDTO.java`、`OpsCardCatalog.java`、`OpsCardConfig.java`、`ops-cards.json`、`OpsCardCatalogTest.java`、`HomeControllerTest.java`
 - [x] 6.2 在 `frontend/` 子仓库提交并推送 `main`：说明「首页运营卡片插槽仍是骨架，补取数区块、图片兜底与静默降级」，文件限定 `ops-cards.tsx`、`ops-cards-view.tsx`、`ops-card-image.tsx` 及测试、`lib/api.ts`、`lib/api.test.ts`、`app/page.tsx`、`public/ops/*.jpg`
-- [ ] 6.3 顶层 `git add backend frontend openspec/changes/add-homepage-ops-cards` 提交两个子模块指针与 change 文档，运行 `openspec validate --all --strict` 确认通过
+- [x] 6.3 顶层 `git add backend frontend openspec/changes/add-homepage-ops-cards` 提交两个子模块指针与 change 文档，运行 `openspec validate --all --strict` 确认通过
 
 ## Workflow follow-up
 
