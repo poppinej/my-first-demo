@@ -24,9 +24,9 @@
 - [x] 4.1 前端全量校验：`Push-Location frontend; npx vitest run`、`npm run lint`、`npm run typecheck`、`npm run build` 全部通过。
 - [x] 4.2 启动后端（8081）与前端（5173），用浏览器目检并截图到 `.tmp-verify/`：桌面选中北京/美食后 URL 与两个区块内容变化而运营卡片不变、重置恢复未筛选、`?city=atlantis` 回落「全部」且请求不含 city、移动视口下两组筛选纵向全宽、键盘可打开下拉并选择。
 - [x] 4.3 运行 `node .harness/gates/check.mjs`，退出码为 0（后端全量测试、spotless、前端 lint/typecheck/test 全部通过）。
-- [ ] 4.4 在 `frontend/` 子仓库提交本次改动（提交信息说明为什么改）并推送 `main`，确认 `git -C frontend log -1` 与远端一致。
-- [ ] 4.5 在顶层提交子模块指针与本次 change 文档（含 `tasks.md` 勾选），推送后确认工作区干净。
-- [ ] 4.6 运行 `openspec validate --all --strict`，确认 0 失败 0 警告。
+- [x] 4.4 在 `frontend/` 子仓库提交本次改动（提交信息说明为什么改）并推送 `main`，确认 `git -C frontend log -1` 与远端一致。
+- [x] 4.5 在顶层提交子模块指针与本次 change 文档（含 `tasks.md` 勾选），推送后确认工作区干净。
+- [x] 4.6 运行 `openspec validate --all --strict`，确认 0 失败 0 警告。
 
 ## Workflow follow-up
 
