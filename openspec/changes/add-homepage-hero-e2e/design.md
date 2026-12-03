@@ -15,6 +15,7 @@
 **Goals:**
 
 - 一套放在顶层仓库的 E2E 基建，不改动两个子模块，后续单元可直接复用配置。
+- 新增模块的 E2E MUST 只需新增一个用例文件：不改配置、不重建环境、不单独走 change。
 - 用例与 `docs/specs/homepage-hero.md` 的场景一一对应，且失败可定位（截图 + trace）。
 - 能在仓库根单命令运行，并可复用在已启动的 3000 端口实例上。
 
@@ -23,6 +24,7 @@
 - 不把 E2E 纳入门禁阶段，不接 CI。
 - 不做视觉回归（像素比对）与可访问性扫描。
 - 不在本 change 解决根 `package-lock.json` 引发的 `turbopack.root` 告警。
+- 不在本 change 搭建 mock 上游或第二个 `webServer`（后端依赖单元的数据方案只做文档约定）。
 
 ## Decisions
 
@@ -64,11 +66,16 @@ Next 客户端路由会对 URL 做规范化（实测空格从 `%20` 变成 `+`�
 
 被否决：断言 `?q=Chengdu%20%26%20Xi'an`。否决理由：首轮实跑即失败，属实现细节耦合，也会随 Next 版本升级而碎。
 
-### 6. 失败取证放在 `afterEach`，配置层关闭内置截图
+### 6. 失败取证由共享 fixture 统一负责
 
-`playwright.config.ts` 设 `screenshot: 'off'`、`trace: 'retain-on-failure'`；用例的 `afterEach` 在 `status !== expectedStatus` 时截 `fullPage` 图到 `test-results/screenshots/<用例标题>.png`，并用 `try/catch` 包裹避免截图异常覆盖原始失败。
+`tests/e2e/support/test.ts` 导出扩展后的 `test`：内置 autouse fixture，在用例失败时截 `fullPage` 图到 `test-results/screenshots/<titlePath 拼接>.png`，并用 `try/catch` 包裹避免截图异常覆盖原始失败。`playwright.config.ts` 保持 `screenshot: 'off'`、`trace: 'retain-on-failure'`。
 
-理由：内置截图只有视口大小且命名不可控；自建截图能一眼定位到场景编号。trace 交给 Playwright 管理，失败时可 `show-trace` 回放。
+理由：写在单个 spec 的 `afterEach` 里会让每个新模块复制一遍；用 `titlePath` 而不是 `title` 命名，能避免不同文件同名用例互相覆盖（首版就存在这个隐患）。
+
+被否决：
+
+- **每个 spec 自己写 `afterEach`**：新模块必须复制，与“零配置接入”相违。
+- **用 Playwright 内置 `screenshot: 'only-on-failure'`**：只能截视口、命名不可控，且产物混在 `test-results/` 的哈希目录里，不便按场景定位。
 
 ### 7. “未跳转”用 URL 与时间窗判定，不用 `framenavigated`
 
@@ -82,6 +89,34 @@ Next 客户端路由会对 URL 做规范化（实测空格从 `%20` 变成 `+`�
 
 官方 `cdn.playwright.dev` 直连近乎停滞；改用 `PLAYWRIGHT_DOWNLOAD_HOST=https://cdn.npmmirror.com/binaries/playwright` 后秒级完成（Chromium 1255 + headless shell）。曾临时以 `channel: 'chrome'` 复用系统 Chrome 绕过下载，下载成功后已移除，配置回到标准内置浏览器，避免环境绑定。
 
+### 10. 共享层拆成 4 个单一职责模块
+
+`tests/e2e/support/` 下：`test.ts`（扩展 test/expect + autouse 截图 fixture）、`viewports.ts`（桌面/移动视口常量）、`layout.ts`（`boxOf`、居中/限宽/无溢出断言）、`navigation.ts`（跳转等待 + `q` 参数契约校验）。用例只保留定位器与场景断言。
+
+理由：新模块接入时只需 `import { test, expect } from './support/test'` 并引用常量/断言函数；职责单一也方便后续单独替换（例如把视口改成 fixture 或 project）。
+
+被否决：
+
+- **单一 `helpers.ts` 大文件**：布局断言、导航断言、视口常量会互相污染，且随模块变多持续膨胀。
+- **页面对象模式（POM）**：当前只有 HERO 一个页面区块，抽象层级过重；等出现第三个真实区块再评估。
+
+### 11. Spec 能力拆为 `e2e-runtime` 与 `homepage-hero-e2e`
+
+通用运行契约（单命令/端口/30s/视口常量/取证/零配置接入/数据来源边界）归 `e2e-runtime`；HERO 的场景覆盖归 `homepage-hero-e2e`。后续模块各自新建 `<unit>-e2e` 能力，不再往单一能力里堆场景。
+
+被否决：继续单一 `homepage-hero-e2e` 能力。否决理由：其他模块的用例必须写进一个以 hero 命名的能力，语义错位；而全放 `e2e-runtime` 又会让运行契约与业务场景混杂。
+
+### 12. 治理层面豁免“测试资产必须走 change”
+
+在 `AGENTS.md`（规则真源）与 `.qoder/rules/workflow.md` 写明：仅新增/修改测试资产且不改产品可观察行为时，不需要 openspec change；新模块的 E2E 作为该模块自身 change 的 tasks；只有改变验收标准、接入门禁/CI、或新模块行为本身才需要 change。
+
+理由：现行规则要求“无 change 不写实现代码”，而给已存在模块补 E2E 不改变任何行为，强制执行会制造空壳 change。
+
+被否决：
+
+- **每模块一套 change**：重复且无法带来规格价值。
+- **完全取消测试的 change 要求**：会丢失“验收标准变更”这一真正需要评审的场景，故保留豁免边界而不是全面放开。
+
 ## Risks / Trade-offs
 
 - **dev server 首次编译逼近 30s 超时** → `webServer.timeout` 放宽到 180s 并等待 URL 200（首请求完成编译）；用例串行执行。若后续页面更重，改为先 `next build` 再 `next start`。
@@ -89,18 +124,20 @@ Next 客户端路由会对 URL 做规范化（实测空格从 `%20` 变成 `+`�
 - **根 `package-lock.json` 使 Next 推断工作区根到顶层并告警** → 记录为已知影响，不改子模块；如需消警，另开 change 在 `frontend/next.config.ts` 设 `turbopack.root`。
 - **E2E 未进 CI，长期可能腐化** → 纳入门禁与 CI 需评估耗时（约 12s + 启动）与浏览器安装，另开 change 决定；当前先保证本地单命令可跑。
 - **6 个场景之外仍有覆盖盲区**（640–767px 中间断点、axe 可访问性、LCP 数值） → 明确写入 Non-Goals 与后续增强列表，避免误认为已覆盖。
+- **抽象过早**（当前只有 HERO 一个消费者） → 共享层只放 hero 真实用到且能说清职责的能力（几何断言、URL 校验、视口常量、截图 fixture），不预设后端 fixture 与页面对象；第二次复用时再决定是否提升抽象。
 - **Windows 沙箱差异**（npx 垫片、Git bash 崩溃） → 启动命令固定用 `process.execPath`；文档在 README 之外只体现在 config 注释，避免依赖本机特性。
 
 ## Migration Plan
 
 无数据与接口迁移。落地步骤：
 
-1. 新增根 `package.json`（`@playwright/test`、`test:e2e` 脚本）并安装依赖与浏览器。
-2. 新增 `playwright.config.ts` 与 `tests/e2e/homepage-hero.spec.ts`。
-3. 更新根 `.gitignore` 忽略 Playwright 产物。
-4. 运行 `npm run test:e2e` 确认 18 条全绿；运行前端 lint / typecheck / test:unit 确认无回归。
+1. 抽 `tests/e2e/support/` 共享层（`test.ts`、`viewports.ts`、`layout.ts`、`navigation.ts`）。
+2. 重写 `tests/e2e/homepage-hero.spec.ts` 引用共享层，删除文件内私有 helper 与 `afterEach`。
+3. 新增 `tests/e2e/README.md`：三步接入约定与数据来源说明。
+4. 修改 `AGENTS.md` 与 `.qoder/rules/workflow.md` 写入测试资产豁免条款。
+5. 运行 `npm run test:e2e` 确认 18 条仍全绿；运行前端 lint / typecheck / test:unit 确认无回归。
 
-回滚：删除 `package.json`、`package-lock.json`、`playwright.config.ts`、`tests/` 并还原 `.gitignore` 即可，两个子模块不受影响；`e2e` 门禁阶段始终为空数组，回滚不会改变门禁行为。
+回滚：删除 `tests/e2e/support/` 与 README、还原 spec 文件即可回到单文件形态；治理条款回退两处文档；`e2e` 门禁阶段始终为空数组，回滚不会改变门禁行为。
 
 兼容性：不修改 `frontend/`、`backend/` 任何文件，不改变现有门禁、单测与构建结果；新增依赖只作用于顶层开发环境。
 

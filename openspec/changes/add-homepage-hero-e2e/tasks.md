@@ -27,13 +27,32 @@
 - [x] 3.2 修正 S5（改用 URL + 500ms 复核）与 S6（改为 query 语义断言）；验证：两条用例单独复跑通过
 - [x] 3.3 移除临时的 `channel: 'chrome'` 回退，改回内置 Chromium；验证：`playwright.config.ts` 无 `channel` 字段且用例仍全绿
 
-## 4. 集成验证
+## 4. 首次集成验证
 
 - [x] 4.1 仓库根执行 `npm run test:e2e`；验证：`18 passed`，耗时约 12s
 - [x] 4.2 执行 `npm --prefix frontend run lint`、`typecheck`、`test:unit`；验证：三者退出码为 0（单测 119 passed）
 - [x] 4.3 执行 `openspec validate --all --strict --no-interactive`；验证：15 个主规格 + 本 change 全部通过
 - [x] 4.4 打开报告验证可读性：`npx playwright show-report`；验证：`http://127.0.0.1:9323` 返回 200，用例按场景编号列出
 - [x] 4.5 确认子模块零改动：`git submodule status` 与 `git status`；验证：`frontend/`、`backend/` 指针未变化
+
+## 5. 共享层与治理改造
+
+- [x] 5.1 新增 `tests/e2e/support/test.ts`：扩展 `test`/`expect`，内置 autouse fixture 在失败时按 `titlePath` 命名截全页图；验证：临时制造一条断言失败，产物名含文件路径而非仅用例标题
+- [x] 5.2 新增 `tests/e2e/support/viewports.ts` 导出 `DESKTOP_VIEWPORT` / `MOBILE_VIEWPORT`；验证：hero spec 中不再出现裸数字视口
+- [x] 5.3 新增 `tests/e2e/support/layout.ts`：`boxOf`、`expectCentered`、`expectMaxWidth`、`expectNoHorizontalOverflow`；验证：hero spec 改用后断言等价且通过
+- [x] 5.4 新增 `tests/e2e/support/navigation.ts`：等待跳转 + `q` 参数契约校验；验证：S2/S6 用例改用后通过
+- [x] 5.5 重写 `tests/e2e/homepage-hero.spec.ts` 引用共享层，删除文件内私有 helper 与 `afterEach`；验证：`npm run test:e2e` 仍为 18 passed
+- [x] 5.6 新增 `tests/e2e/README.md`：三步接入约定、视口与断言用法、后端依赖单元的数据来源说明；验证：按文档步骤可在不动配置的前提下新增用例文件
+- [x] 5.7 修改 `AGENTS.md`：写明仅测试资产且不改产品可观察行为时不需要 change；验证：条款与 `openspec/config.yaml` 的工作约定不冲突
+- [x] 5.8 修改 `.qoder/rules/workflow.md`：同步同一条豁免边界（规则真源为 AGENTS.md）；验证：两处表述一致
+
+## 6. 改造后回归
+
+- [x] 6.1 仓库根执行 `npm run test:e2e`；验证：18 passed，两条待用视口均生效
+- [x] 6.2 执行 `npm --prefix frontend run lint`、`typecheck`、`test:unit`；验证：退出码均为 0
+- [x] 6.3 执行 `openspec validate --all --strict --no-interactive`；验证：`e2e-runtime` 与 `homepage-hero-e2e` 两个能力均通过，无未归属小节警告
+- [x] 6.4 执行 `node node_modules/playwright/cli.js test --list`；验证：输出 `Total: 18 tests in 1 file`，`support/` 未被当作用例收集（本机 npx.ps1 在管道下会因 `$LASTEXITCODE` 报错，故改用 node 直调）
+
 
 ## Workflow follow-up
 

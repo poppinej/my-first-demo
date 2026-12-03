@@ -7,7 +7,7 @@ const BASE_URL = 'http://localhost:3000'
  * Playwright 配置。
  *
  * - 用例位于 tests/e2e/，单个测试 30s（与 docs/specs/homepage-hero.md 技术约束一致）。
- * - 视口由用例内的 test.use() 切换（桌面 1280x720 / 移动 375x667），因此只保留一个 project。
+ * - 视口由用例内的 test.use() 配合 tests/e2e/support/viewports.ts 切换（桌面 1280x720 / 移动 375x667），因此只保留一个 project。
  * - 串行执行：dev server 需要按需编译路由，并发易引入与用例无关的抖动。
  * - webServer 用 cwd 指定前端目录，避免 npm --prefix 不改变工作目录的坑。
  */
@@ -26,7 +26,7 @@ export default defineConfig({
     timezoneId: 'Asia/Shanghai',
     trace: 'retain-on-failure',
     video: 'off',
-    // 失败截图由用例的 afterEach 负责（全页 + 用例名命名），此处不重复截图。
+    // 失败截图由 tests/e2e/support/test.ts 的 autouse fixture 负责（全页 + 完整用例路径命名），此处不重复截图。
     screenshot: 'off',
   },
   projects: [

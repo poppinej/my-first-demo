@@ -1,7 +1,17 @@
-import { mkdirSync } from 'node:fs'
-import path from 'node:path'
+import type { Locator, Page } from '@playwright/test'
 
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import {
+  boxOf,
+  expectAlignedCentersY,
+  expectHorizontallyCentered,
+  expectInside,
+  expectMaxWidth,
+  expectNoHorizontalOverflow,
+  expectVerticallyStacked,
+} from './support/layout'
+import { expectNavigatesToSearch, expectNoNavigation } from './support/navigation'
+import { expect, test } from './support/test'
+import { DESKTOP_VIEWPORT, MOBILE_VIEWPORT } from './support/viewports'
 
 /**
  * homepage-hero 的 E2E 用例。
@@ -50,25 +60,7 @@ function searchButton(page: Page): Locator {
   return hero(page).getByRole('button', { name: SEARCH_BUTTON })
 }
 
-/** 取元素边界盒；元素不可见时直接失败，避免后续断言对 null 做算术。 */
-async function boxOf(locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
-  const box = await locator.boundingBox()
-  if (!box) {
-    throw new Error(`元素不可见，无法获取边界盒: ${locator}`)
-  }
-  return box
-}
-
-/** 等待跳转并校验 /search?q=<解码后关键词> 的查询结构。 */
-async function expectSearchResult(page: Page, expectedKeyword: string): Promise<URL> {
-  await expect(page).toHaveURL(/\/search\?q=/, { timeout: 15_000 })
-  const url = new URL(page.url())
-  expect(url.pathname).toBe('/search')
-  expect(url.searchParams.get('q')).toBe(expectedKeyword)
-  expect(url.searchParams.getAll('q')).toHaveLength(1)
-  expect([...url.searchParams.keys()]).toEqual(['q'])
-  return url
-}
+// 定位器与场景断言留在本文件；布局几何、导航校验与失败取证由 ./support 提供。
 
 test.beforeEach(async ({ page }) => {
   test.setTimeout(TEST_TIMEOUT)
@@ -77,24 +69,10 @@ test.beforeEach(async ({ page }) => {
   await expect(hero(page)).toBeVisible()
 })
 
-test.afterEach(async ({ page }, testInfo) => {
-  if (testInfo.status === testInfo.expectedStatus) {
-    return
-  }
-
-  // 失败自动截图；截图本身出错不能掩盖原始失败原因。
-  const shotsDir = path.resolve(process.cwd(), 'test-results', 'screenshots')
-  const safeName = testInfo.title.replace(/[\\/:*?"<>|\s]+/g, '-')
-  try {
-    mkdirSync(shotsDir, { recursive: true })
-    await page.screenshot({ path: path.join(shotsDir, `${safeName}.png`), fullPage: true })
-  } catch (error) {
-    console.warn(`失败截图保存失败: ${String(error)}`)
-  }
-})
+// 失败截图与 trace 由 ./support/test 的 autouse fixture 统一处理。
 
 test.describe('首页 HERO — 桌面端 1280x720', () => {
-  test.use({ viewport: { width: 1280, height: 720 } })
+  test.use({ viewport: DESKTOP_VIEWPORT })
 
   // S1-WHEN: 用户访问首页 / 且页面加载完成
   // S1-THEN: HERO 区显示背景图、品牌标语、副标题与搜索框
@@ -138,12 +116,7 @@ test.describe('首页 HERO — 桌面端 1280x720', () => {
   test('S2 点击提交按钮跳转至 /search?q=Chengdu', async ({ page }) => {
     await searchInput(page).fill('Chengdu')
 
-    await Promise.all([
-      page.waitForURL(/\/search\?q=Chengdu/, { timeout: 15_000 }),
-      searchButton(page).click(),
-    ])
-
-    const url = await expectSearchResult(page, 'Chengdu')
+    const url = await expectNavigatesToSearch(page, () => searchButton(page).click(), 'Chengdu')
     expect(url.search).toBe('?q=Chengdu')
   })
 
@@ -154,12 +127,7 @@ test.describe('首页 HERO — 桌面端 1280x720', () => {
     await input.fill('Chengdu')
     await expect(input).toBeFocused()
 
-    await Promise.all([
-      page.waitForURL(/\/search\?q=Chengdu/, { timeout: 15_000 }),
-      input.press('Enter'),
-    ])
-
-    await expectSearchResult(page, 'Chengdu')
+    await expectNavigatesToSearch(page, () => input.press('Enter'), 'Chengdu')
   })
 
   // S2-WHEN: 用户输入带首尾空白的 "  Chengdu  " 并提交
@@ -167,41 +135,30 @@ test.describe('首页 HERO — 桌面端 1280x720', () => {
   test('S2 提交前去除关键词首尾空白', async ({ page }) => {
     await searchInput(page).fill('  Chengdu  ')
 
-    await Promise.all([
-      page.waitForURL(/\/search\?q=/, { timeout: 15_000 }),
-      searchButton(page).click(),
-    ])
-
-    const url = await expectSearchResult(page, 'Chengdu')
+    const url = await expectNavigatesToSearch(page, () => searchButton(page).click(), 'Chengdu')
     expect(url.search).toBe('?q=Chengdu')
   })
 
   // S4-WHEN: 视口宽度 >= 768px（1280x720）
   // S4-THEN: HERO 内容水平居中
   test('S4 桌面端 HERO 内容水平居中', async ({ page }) => {
-    const heroBox = await boxOf(hero(page))
-    const heroCenterX = heroBox.x + heroBox.width / 2
-
-    const sloganBox = await boxOf(hero(page).getByRole('heading', { level: 1, name: SLOGAN }))
-    const formBox = await boxOf(searchForm(page))
-
-    expect(Math.abs(sloganBox.x + sloganBox.width / 2 - heroCenterX)).toBeLessThanOrEqual(2)
-    expect(Math.abs(formBox.x + formBox.width / 2 - heroCenterX)).toBeLessThanOrEqual(2)
+    await expectHorizontallyCentered(
+      hero(page).getByRole('heading', { level: 1, name: SLOGAN }),
+      hero(page),
+    )
+    await expectHorizontallyCentered(searchForm(page), hero(page))
   })
 
   // S4-WHEN: 视口宽度 >= 768px，HERO 渲染完成
   // S4-THEN: 搜索框限宽（max-w-md 级别）且输入框与按钮并排
   test('S4 桌面端搜索框限宽且单行排布', async ({ page }) => {
     const form = searchForm(page)
-    const formBox = await boxOf(form)
-    const inputBox = await boxOf(searchInput(page))
-    const buttonBox = await boxOf(searchButton(page))
-
     // max-w-md = 28rem = 448px，允许少量浮点误差。
-    expect(formBox.width).toBeGreaterThan(320)
-    expect(formBox.width).toBeLessThanOrEqual(460)
+    const formBox = await expectMaxWidth(form, { min: 320, max: 460 })
+    const inputBox = await boxOf(searchInput(page))
+
     expect(inputBox.width).toBeLessThan(formBox.width)
-    expect(Math.abs(inputBox.y + inputBox.height / 2 - (buttonBox.y + buttonBox.height / 2))).toBeLessThanOrEqual(2)
+    await expectAlignedCentersY(searchInput(page), searchButton(page))
 
     expect(await form.evaluate((el) => getComputedStyle(el).flexDirection)).toBe('row')
   })
@@ -225,15 +182,9 @@ test.describe('首页 HERO — 桌面端 1280x720', () => {
     await searchButton(page).click()
 
     await expect(searchInput(page)).toBeFocused()
-    await expect(page).toHaveURL(HOME_URL)
     await expect(hero(page).getByRole('alert')).toHaveCount(0)
     await expect(page.locator('[role="dialog"]')).toHaveCount(0)
-
-    // 给客户端路由一点时间，确认后续也没有发生跳转。
-    // 不用 framenavigated 判定：Next 的同页历史写入同样会触发该事件，会误报。
-    await page.waitForTimeout(500)
-    await expect(page).toHaveURL(HOME_URL)
-    expect(new URL(page.url()).pathname).toBe('/')
+    await expectNoNavigation(page, HOME_URL)
   })
 
   // S5-WHEN: 搜索框仅含空白字符且用户提交
@@ -243,9 +194,7 @@ test.describe('首页 HERO — 桌面端 1280x720', () => {
     await searchButton(page).click()
 
     await expect(searchInput(page)).toBeFocused()
-    await page.waitForTimeout(500)
-    await expect(page).toHaveURL(HOME_URL)
-    expect(new URL(page.url()).pathname).toBe('/')
+    await expectNoNavigation(page, HOME_URL)
   })
 
   // S6-WHEN: 用户输入含 &、?、#、' 的关键词 "Chengdu & Xi'an" 并提交
@@ -254,12 +203,7 @@ test.describe('首页 HERO — 桌面端 1280x720', () => {
     const keyword = "Chengdu & Xi'an"
     await searchInput(page).fill(keyword)
 
-    await Promise.all([
-      page.waitForURL(/\/search\?q=/, { timeout: 15_000 }),
-      searchButton(page).click(),
-    ])
-
-    const url = await expectSearchResult(page, keyword)
+    const url = await expectNavigatesToSearch(page, () => searchButton(page).click(), keyword)
     // 不应出现未编码的 &（否则 query 会被拆成多个参数），也不应把 # 当成 fragment。
     // 空格的具体形式不做硬性约束：Next 路由规范化会把 %20 写成 +。
     expect(url.search.split('&')).toHaveLength(1)
@@ -274,12 +218,7 @@ test.describe('首页 HERO — 桌面端 1280x720', () => {
     const keyword = '成都 ? #1 推荐'
     await searchInput(page).fill(keyword)
 
-    await Promise.all([
-      page.waitForURL(/\/search\?q=/, { timeout: 15_000 }),
-      searchButton(page).click(),
-    ])
-
-    const url = await expectSearchResult(page, keyword)
+    const url = await expectNavigatesToSearch(page, () => searchButton(page).click(), keyword)
     expect(url.hash).toBe('')
     expect(url.search).toContain('%E6%88%90%E9%83%BD') // 成都
     expect(url.search).toContain('%3F') // ?
@@ -319,11 +258,7 @@ test.describe('首页 HERO — 桌面端 1280x720', () => {
     await expect(input).toBeEditable()
     await input.fill('Chengdu')
 
-    await Promise.all([
-      page.waitForURL(/\/search\?q=Chengdu/, { timeout: 15_000 }),
-      searchButton(page).click(),
-    ])
-    await expectSearchResult(page, 'Chengdu')
+    await expectNavigatesToSearch(page, () => searchButton(page).click(), 'Chengdu')
   })
 
   // S8-WHEN: 用户输入超过 100 个字符
@@ -347,18 +282,13 @@ test.describe('首页 HERO — 桌面端 1280x720', () => {
     const keyword = 'x'.repeat(100)
     await searchInput(page).fill('x'.repeat(150))
 
-    await Promise.all([
-      page.waitForURL(/\/search\?q=/, { timeout: 15_000 }),
-      searchButton(page).click(),
-    ])
-
-    const url = await expectSearchResult(page, keyword)
+    const url = await expectNavigatesToSearch(page, () => searchButton(page).click(), keyword)
     expect(url.searchParams.get('q')).toHaveLength(100)
   })
 })
 
 test.describe('首页 HERO — 移动端 375x667', () => {
-  test.use({ viewport: { width: 375, height: 667 } })
+  test.use({ viewport: MOBILE_VIEWPORT })
 
   // S3-WHEN: 视口宽度 < 768px（375x667）
   // S3-THEN: 搜索框与按钮全宽单列排布
@@ -374,31 +304,26 @@ test.describe('首页 HERO — 移动端 375x667', () => {
     expect(Math.abs(buttonBox.width - formBox.width)).toBeLessThanOrEqual(2)
 
     // 单列：按钮位于输入框下方且左边缘对齐。
-    expect(buttonBox.y).toBeGreaterThanOrEqual(inputBox.y + inputBox.height - 1)
+    await expectVerticallyStacked(searchInput(page), searchButton(page))
     expect(Math.abs(buttonBox.x - inputBox.x)).toBeLessThanOrEqual(2)
   })
 
   // S3-WHEN: 视口宽度 < 768px 且 HERO 区渲染完成
   // S3-THEN: 标语、副标题、搜索框垂直堆叠且不被裁切
   test('S3 移动端内容垂直堆叠且不被裁切', async ({ page }) => {
-    const heroBox = await boxOf(hero(page))
-    const sloganBox = await boxOf(hero(page).getByRole('heading', { level: 1, name: SLOGAN }))
-    const subtitleBox = await boxOf(hero(page).getByText(SUBTITLE, { exact: true }))
-    const formBox = await boxOf(searchForm(page))
+    const slogan = hero(page).getByRole('heading', { level: 1, name: SLOGAN })
+    const subtitle = hero(page).getByText(SUBTITLE, { exact: true })
+    const form = searchForm(page)
 
     // 垂直堆叠顺序：标语 → 副标题 → 搜索框。
-    expect(sloganBox.y + sloganBox.height).toBeLessThanOrEqual(subtitleBox.y + 1)
-    expect(subtitleBox.y + subtitleBox.height).toBeLessThanOrEqual(formBox.y + 1)
+    await expectVerticallyStacked(slogan, subtitle, form)
 
     // 不被裁切：全部落在 HERO 区边界内。
-    for (const box of [sloganBox, subtitleBox, formBox]) {
-      expect(box.y).toBeGreaterThanOrEqual(heroBox.y - 1)
-      expect(box.y + box.height).toBeLessThanOrEqual(heroBox.y + heroBox.height + 1)
-      expect(box.x).toBeGreaterThanOrEqual(heroBox.x - 1)
-      expect(box.x + box.width).toBeLessThanOrEqual(heroBox.x + heroBox.width + 1)
+    for (const element of [slogan, subtitle, form]) {
+      await expectInside(element, hero(page))
     }
 
     // HERO 自身不产生横向溢出。
-    expect(await hero(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+    await expectNoHorizontalOverflow(hero(page))
   })
 })

@@ -9,7 +9,7 @@ trigger: always_on
 ## 每次会话
 
 1. 先读 `.qoder/skills/using-superpowers/SKILL.md`，再判断要用哪些技能。
-2. 没有 `openspec/changes/<id>/` 的规格与任务，不写实现代码。
+2. 没有 `openspec/changes/<id>/` 的规格与任务，不写实现代码。例外：仅新增或修改测试资产（含 E2E 用例、测试辅助代码与测试配置），且不改变产品可观察行为时，不需要 change。新模块的测试随该模块自身 change 的 tasks 走。
 3. 提案阶段只产出规划文档，不改 `src/`。
 
 ## 实施
@@ -17,6 +17,7 @@ trigger: always_on
 - 先写失败测试（RED），再写最小实现（GREEN），最后重构。
 - 规格与代码不一致时，先改规格。
 - 一次只推进一个任务，完成即勾选 `tasks.md`。
+- 下列情形仍需走 change：改变验收标准（新增或修改断言口径）、把测试接入门禁或 CI、新模块行为本身尚无规格。
 
 ## 收尾
 
