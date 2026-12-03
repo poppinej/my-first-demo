@@ -35,5 +35,11 @@ Thumbs.db
 !.vscode/extensions.json
 !.vscode/settings.json.example
 
+# Playwright 产物
+test-results/
+playwright-report/
+blob-report/
+.playwright/
+
 # AI 工具本地缓存（技能与规则需提交）
 .openspec-cache/

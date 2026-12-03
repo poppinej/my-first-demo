@@ -1,0 +1,15 @@
+{
+  "name": "wanderchina-e2e",
+  "version": "0.0.1",
+  "private": true,
+  "description": "WanderChina 顶层仓库的端到端测试（Playwright）；业务代码真源仍在前端/后端子模块。",
+  "type": "module",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}
