@@ -106,6 +106,8 @@ test.describe('注册', () => {
     await registerForm(page).getByRole('button').click()
 
     await expect.poll(() => pathname(page)).toBe('/verify')
+    // 规格要求注册成功只展示响应体的 message，文案不能由前端自造。
+    await expect(page.getByRole('status')).toHaveText('注册成功')
 
     const text = (await page.locator('body').innerText()).replace(/\s+/g, '')
 
@@ -149,6 +151,21 @@ test.describe('凭证不外泄', () => {
     const namesBefore = (await context.cookies()).map((cookie) => cookie.name)
 
     const response = await page.request.get('/api/auth/login')
+
+    expect(response.status()).toBe(405)
+    expect(((await response.json()) as { code: number }).code).toBe(40000)
+
+    const namesAfter = (await context.cookies()).map((cookie) => cookie.name)
+
+    expect(namesAfter).toEqual(namesBefore)
+  })
+
+  test('PUT 登录端点返回 405 + 统一错误体且不新增 cookie', async ({ page, context }) => {
+    const namesBefore = (await context.cookies()).map((cookie) => cookie.name)
+
+    const response = await page.request.put('/api/auth/login', {
+      data: { email: EMAIL, password: PASSWORD },
+    })
 
     expect(response.status()).toBe(405)
     expect(((await response.json()) as { code: number }).code).toBe(40000)

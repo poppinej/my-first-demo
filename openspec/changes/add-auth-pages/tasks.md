@@ -63,6 +63,17 @@
 - [ ] 7.6 在 `frontend/` 子仓库提交并推送 `main`，确认 `git -C frontend status` 干净
 - [ ] 7.7 回顶层提交子模块指针（`git add frontend`）与本次 change 文档，确认 `git status` 中 `frontend` 不再显示改动
 
+## 8. 评审修复（代码评审发现的规格偏差）
+
+- [x] 8.1 `resolveNextPath` 增加控制字符拒绝与同源解析兜底：`/\n/example.com`、`/\t/example.com`、`/\r/example.com` 均回落 `/`；先写用例确认失败（RED）
+- [x] 8.2 `readJsonBody` 改为按分号前媒体类型严格比较：`text/plain; profile=application/json` 返回 400 且不下发 cookie，`application/json; charset=utf-8` 仍通过；确认失败（RED）
+- [x] 8.3 共享表单增加客户端超时：`AUTH_REQUEST_TIMEOUT_MS` 截止后中止请求，走固定网络提示并恢复按钮；用 pending fetch + 假定时器断言（RED）
+- [x] 8.4 共享表单在卸载后丢弃迟到响应：成功与 403 两条路径均不得再跳转；确认失败（RED）
+- [x] 8.5 注册成功把响应体 `message` 经 `?message=` 传给 `/verify` 并在该页以 `role="status"` 原样展示，无参数时回落固定说明；确认失败（RED）
+- [x] 8.6 两个 mock 端点显式导出 `PUT`/`PATCH`/`DELETE` 并复用 405 处理器，断言均为 405 + 统一错误体且无 `Set-Cookie`；确认失败（RED）
+- [x] 8.7 400 含未知字段时保留顶层 `message`（与未知字段文案并列展示），更新对应单测预期；确认失败（RED）
+- [x] 8.8 跑 `npm --prefix frontend run lint`、`typecheck`、`test:unit`、`npx playwright test`，以及 `node .harness/gates/check.mjs`，全部通过；浏览器复核 `/register` 成功后 `/verify` 显示服务端文案
+
 ## Workflow follow-up
 
 - 评审通过且无 Critical / High 问题后，用 `openspec archive add-auth-pages` 归档，并确认 `openspec/specs/auth-pages/spec.md` 已生成
