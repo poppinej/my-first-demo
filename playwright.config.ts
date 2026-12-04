@@ -39,6 +39,8 @@ export default defineConfig({
     // 子进程 PATH 可能不含 node，且本机仅有 npx.ps1；用当前 node 的绝对路径调前端本地 next。
     command: `"${process.execPath}" node_modules/next/dist/bin/next dev -p 3000`,
     cwd: 'frontend',
+    // 认证页面需要 mock 端点；process.env 的值可能是 undefined，断言成 string 只影响类型。
+    env: { ...(process.env as Record<string, string>), AUTH_MOCK: '1' },
     url: BASE_URL,
     reuseExistingServer: true,
     timeout: 180_000,

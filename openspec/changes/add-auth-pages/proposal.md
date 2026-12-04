@@ -22,8 +22,10 @@
   - 401 静默续期与单飞机制（契约 §3.6 的 refresh 链）
   - 邮箱验证码输入、完成验证端点、重发验证
   - 首页导航入口（登录/注册链接）与首页其余区块的任何改动；登录成功提示以外的首页元素不得变化
+  - 登录态判定与重定向：已持有 `auth_token` 时访问 `/login`、`/register` 仍渲染表单，不做跳转
   - 密码重置、注销、资料编辑
   - 把 mock 换成真实后端转发（留给后续 change，届时只改 route handler 内部，页面零改动）
+  - 按 `core-contract.md` §1.3 开启后端 `allowCredentials` 与前端 `credentials:'include'`：同源代理下不成立，本期不做也不需要（详见 design 的「与 core-contract.md 的一致性」）
 
 ## Capabilities
 
@@ -42,5 +44,5 @@
 - 代码：`frontend/app/login/`、`frontend/app/register/`、`frontend/app/verify/`、`frontend/app/api/auth/`、`frontend/lib/`、`frontend/components/` 下的表单、错误处理与登录提示模块，以及 `frontend/app/page.tsx` 的一行装配；不改 `backend/`
 - 依赖：不引入任何新依赖（不引入 MSW，不引入表单库）
 - 契约关系：本次在 `auth-pages` 规格中首次定义「注册/登录的请求字段、400 的字段级错误形状、密码长度规则」三项空白。这三项一旦定义即绑定后续后端实现，`core-contract.md` 明确将其列为范围外，因此不构成对该文档的修订；后续后端 change MUST 照此实现
-- 验证方式：单元测试（Vitest + Testing Library）覆盖校验与五个分支；E2E（Playwright，`tests/e2e/`）在真实浏览器中经 mock 端点验证三态分流、cookie 属性与「无已注册提示」
+- 验证方式：单元测试（Vitest + Testing Library）覆盖本地校验、五条响应分支、网络失败与超时；E2E（Playwright，`tests/e2e/`）在真实浏览器中经 mock 端点验证三态分流、cookie 属性（含 `Secure` 按环境取值）、非 POST 请求不生效与「无已注册提示」
 - 运行时风险：`AUTH_MOCK` 误开等于假登录。默认关闭，E2E 的 `webServer.env` 显式注入，且未开启时端点返回统一错误体而非放行

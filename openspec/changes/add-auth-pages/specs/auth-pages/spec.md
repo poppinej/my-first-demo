@@ -67,6 +67,25 @@
 - **WHEN** 登录请求返回一个前端未特殊处理的 `code`
 - **THEN** 页面仍只显示响应体的 `message`，不出现前端自造的兜底措辞
 
+### Requirement: 网络失败与超时的表现
+
+当请求因连接失败、超时或响应体不是合法 JSON 而失败时，系统 SHALL 在表单级错误区显示一条固定的中文提示，MUST NOT 将其归入 400/401/403/423 任一分支，MUST NOT 清空已输入内容或跳转。
+
+#### Scenario: 连接失败
+
+- **WHEN** 请求因后端不可达而抛出异常
+- **THEN** 表单级错误区出现固定提示，邮箱与密码输入项保留原值
+
+#### Scenario: 请求超时
+
+- **WHEN** 请求超过客户端超时阈值仍未返回
+- **THEN** 显示同一固定提示，提交按钮恢复可用
+
+#### Scenario: 响应体不是 JSON
+
+- **WHEN** 响应状态为 200 但响应体不是合法 JSON
+- **THEN** 显示同一固定提示，页面不出现未捕获异常
+
 ### Requirement: 400 的字段级错误落到对应输入项
 
 当响应为 HTTP 400 且 `data.fields` 为非空数组时，系统 SHALL 把每项的 `message` 显示在 `field` 所指输入项旁；`field` 无法匹配任一输入项时，该项 SHALL 显示在表单级错误区且不丢失。
@@ -89,6 +108,25 @@
 
 - **WHEN** 登录返回 HTTP 401 与 `code=40100`
 - **THEN** 页面停留在 `/login`，邮箱与密码输入项仍保留原值，错误提示可见
+
+### Requirement: 失败响应不得清除凭证
+
+收到 HTTP 400、401、403、423 任一失败响应时，前端 MUST NOT 主动清除任何 cookie、MUST NOT 跳转到登录页；mock 端点在这些分支上 MUST NOT 返回清除任一 cookie 的 `Set-Cookie`。清除凭证只允许发生在将来的续期端点失败路径（本 change 不实现）。
+
+#### Scenario: 401 后凭证仍在
+
+- **WHEN** 登录返回 HTTP 401
+- **THEN** 浏览器中已有的 cookie 未被删除，页面未跳转
+
+#### Scenario: 锁定与未验证不清凭证
+
+- **WHEN** 登录分别返回 423 与 403
+- **THEN** 两次响应后的浏览器 cookie 集合与请求前一致
+
+#### Scenario: mock 分支不下发清除指令
+
+- **WHEN** 检查 mock 的 400、401、403、423 响应的头部
+- **THEN** 不存在把 `auth_token` 或 `refresh_token` 置为空值或 `Max-Age=0` 的 `Set-Cookie`
 
 ### Requirement: 403 跳转验证引导页且不清理前端凭证
 
@@ -117,6 +155,11 @@
 
 - **WHEN** 倒计时进行中用户尝试提交
 - **THEN** 不发出登录请求
+
+#### Scenario: 刷新后倒计时不保留
+
+- **WHEN** 用户在倒计时进行中刷新页面
+- **THEN** 页面不再显示倒计时、也未自动提交；再次提交仍由服务端 423 拦截
 
 ### Requirement: 登录成功的站内跳转
 
@@ -217,6 +260,15 @@
 - **WHEN** 用户在任一页面用 Tab 聚焦「返回首页」并按下回车
 - **THEN** 页面跳转到 `/`
 
+### Requirement: 登录与注册页不因登录态重定向
+
+本期无登录态判定，`/login` 与 `/register` SHALL 在携带有效 `auth_token` 时仍渲染表单，MUST NOT 自动跳转离开。
+
+#### Scenario: 已登录访问登录页
+
+- **WHEN** 浏览器已持有 `auth_token` 时打开 `/login`
+- **THEN** 页面正常渲染登录表单，未发生跳转
+
 ### Requirement: mock 端点的启用边界
 
 `/api/auth/login` 与 `/api/auth/register` SHALL 仅在运行环境设置了 `AUTH_MOCK=1` 时返回 mock 响应。未设置时 MUST 返回 HTTP 404 与统一错误体（`code=40400`），MUST NOT 下发任何 cookie、MUST NOT 视为登录成功。
@@ -233,17 +285,50 @@
 
 ### Requirement: mock 成功响应携带两枚 cookie
 
-mock 登录与注册的成功响应 SHALL 携带两枚 cookie：`auth_token`（`HttpOnly`、`SameSite=Lax`、`Path=/`、`Max-Age=900`）与 `refresh_token`（`HttpOnly`、`SameSite=Lax`、`Path=/api/auth/refresh`、`Max-Age=604800`）。响应体 MUST NOT 出现任何 token 原文。
+mock 登录与注册的成功响应 SHALL 携带两枚 cookie：`auth_token`（`HttpOnly`、`SameSite=Lax`、`Path=/`、`Max-Age=900`）与 `refresh_token`（`HttpOnly`、`SameSite=Lax`、`Path=/api/auth/refresh`、`Max-Age=604800`）。两枚 cookie 在 HTTPS 环境 MUST 带 `Secure`，在本地 http 开发环境 MUST NOT 带 `Secure`。响应体 MUST NOT 出现任何 token 原文。
 
 #### Scenario: cookie 属性
 
 - **WHEN** 收到 mock 成功响应
 - **THEN** 浏览器中存在上述两枚 cookie，属性与规定一致，且两枚均为 `HttpOnly`
 
+#### Scenario: 本地 http 不带 Secure
+
+- **WHEN** 在 `http://localhost` 环境收到 mock 成功响应
+- **THEN** 两枚 `Set-Cookie` 均不含 `Secure` 属性，其余属性与规定一致
+
 #### Scenario: 响应体不含 token
 
 - **WHEN** 检查 mock 成功响应的响应体
 - **THEN** 响应体为 `{code, message, data}` 结构且不包含两枚 cookie 的值
+
+### Requirement: refresh_token 不随业务请求发出
+
+除 `/api/auth/refresh` 之外，系统 MUST NOT 在任一请求中携带 `refresh_token`。该性质 SHALL 由该 cookie 的 `Path` 限定保证，MUST NOT 依赖前端代码手工过滤。
+
+#### Scenario: 首页请求头不含 refresh_token
+
+- **WHEN** 用户已登录并打开首页
+- **THEN** 该请求的 `Cookie` 头不含 `refresh_token`
+
+#### Scenario: 前端不做过滤
+
+- **WHEN** 检索前端源码
+- **THEN** 不存在手工拼接或删除 `refresh_token` 的请求头处理逻辑
+
+### Requirement: 前端不读取也不解析任一 token
+
+前端 MUST NOT 通过 `document.cookie` 或其它方式读取两枚 token，MUST NOT 解码 token 内容，MUST NOT 依据 token 载荷做任何渲染或跳转决定。
+
+#### Scenario: 脚本读不到 token
+
+- **WHEN** 在已登录页面的控制台读取 `document.cookie`
+- **THEN** 结果中不含 `auth_token` 与 `refresh_token`
+
+#### Scenario: 不依赖载荷
+
+- **WHEN** 检索前端源码
+- **THEN** 不存在对 token 的解码或字段提取逻辑
 
 ### Requirement: mock 拒绝非 JSON 请求
 
@@ -253,6 +338,34 @@ mock 端点 SHALL 对 `Content-Type` 不是 `application/json` 的请求返回 H
 
 - **WHEN** 以 `application/x-www-form-urlencoded` 向 mock 端点提交合法字段
 - **THEN** 返回 HTTP 400 与 `code=40000`，响应中没有设置 cookie 的响应头
+
+### Requirement: mock 端点仅响应 POST
+
+两个 mock 端点 SHALL 只对 `POST` 生效；`GET`、`PUT`、`PATCH`、`DELETE` MUST NOT 修改任何状态、MUST NOT 下发 cookie，并 SHALL 返回 HTTP 405 与统一错误体。
+
+#### Scenario: GET 不生效
+
+- **WHEN** 以 GET 请求 `/api/auth/login`
+- **THEN** 返回 HTTP 405，响应中不含设置 cookie 的响应头
+
+#### Scenario: 其他方法被拒
+
+- **WHEN** 以 PUT 请求 `/api/auth/register`
+- **THEN** 同样返回 HTTP 405 且不下发 cookie
+
+### Requirement: mock 成功响应的 data 为 null
+
+mock 登录与注册的成功响应中 `data` SHALL 为 `null`；MUST NOT 内联用户对象或回显邮箱。需要展示用户信息时 MUST 走独立接口与规格变更，不得在本响应中扩展。
+
+#### Scenario: 成功响应结构
+
+- **WHEN** 收到 mock 成功响应
+- **THEN** 响应体为 `{"code":0,"message":...,"data":null}`，不含 `email`、`user` 一类键
+
+#### Scenario: 响应体只有三个键
+
+- **WHEN** 检查成功响应体的键集合
+- **THEN** 仅有 `code`、`message`、`data` 三个键
 
 ### Requirement: 输入项具备可访问名称与错误关联
 
@@ -267,3 +380,17 @@ mock 端点 SHALL 对 `Content-Type` 不是 `application/json` 的请求返回 H
 
 - **WHEN** 字段级错误出现
 - **THEN** 该输入项的 `aria-describedby` 指向展示该错误的元素，且该元素带有 `role="alert"`
+
+### Requirement: 密码输入项以遮蔽方式呈现并区分自动填充
+
+系统 SHALL 使 `/login` 与 `/register` 的密码输入项以遮蔽形式呈现，不在页面上显示明文。登录页密码项 MUST 标注 `autocomplete="current-password"`，注册页 MUST 标注 `autocomplete="new-password"`；两页邮箱项 MUST 标注 `autocomplete="username"`。
+
+#### Scenario: 密码不以明文呈现
+
+- **WHEN** 用户在密码项输入文本
+- **THEN** 输入项以遮蔽形式呈现，页面可见文本中不出现该密码原文
+
+#### Scenario: 自动填充语义区分
+
+- **WHEN** 检查两个页面的输入项属性
+- **THEN** 登录页密码为 `current-password`、注册页密码为 `new-password`，两页邮箱均为 `username`

@@ -10,6 +10,7 @@
 | [0002](./0002-adopt-aiworkspace-submodules.md) | 升级为 AIWorkSpace：前端与后端拆为 git submodule | 已采纳 | 2026-11-25 |
 | [0003](./0003-swap-frontend-to-nextjs.md) | 前端从 Vite + Vue 3 切换为 Next.js（服务端渲染） | 已采纳 | 2026-11-28 |
 | [0004](./0004-database-conventions.md) | 数据库设计规范：雪花主键与不建物理外键 | 已采纳 | 2026-11-28 |
+| [0005](./0005-auth-pages-mock-first.md) | 认证页面以同源 mock 端点先行 | 已采纳 | 2026-12-04 |
 
 ## 何时写 ADR
 
