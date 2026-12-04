@@ -1,0 +1,143 @@
+# 设计：注册与登录前端页面（mock 优先）
+
+## Context
+
+见 `proposal.md` — Why。技术现状决定了方案边界：
+
+- `frontend/` 是 Next.js 16 App Router + React 19 + Tailwind 4，已装 shadcn/ui 组件（button / input / card / skeleton / select / scroll-area / textarea），单元测试为 Vitest + Testing Library，E2E 为顶层 `tests/e2e/` 的 Playwright（`webServer` 以 `next dev -p 3000` 拉起）
+- `frontend/lib/api.ts` 是后端地址的唯一出口，业务代码不出现地址字面量；现有 `request()` 只做 GET 解包，不支持自定义 method / headers / cookie
+- `backend/` 没有任何 auth 端点，`WebConfig` 的 `allowCredentials(false)` 明确关闭了跨源凭证
+- 契约 `docs/specs/auth/core-contract.md` 规定了 cookie 属性、状态码语义与三码三动作，但不定义注册/登录的请求字段
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- 三个页面（`/login`、`/register`、`/verify`）可在浏览器中独立跑通五条响应分支，不依赖后端
+- mock 与真实后端在页面代码视角完全同形：页面只认识同源 `/api/auth/login`、`/api/auth/register`
+- 把「服务端 `message` 是唯一文案来源」做成结构性保证，而不是靠每个页面自觉
+
+**Non-Goals:**
+
+- 不实现 401 静默续期与单飞（契约 §3.6 的 refresh 链）
+- 不实现登录态守卫、受保护路由、SSR 读取登录态
+- 不实现真实后端转发；本次 mock 端点即未来的转发锚点
+- 不改动 `backend/`、不改动任何 `homepage-*` 行为
+
+## Decisions
+
+### D1：用同源 Route Handler 做 mock，而不是 MSW 或纯 Playwright 拦截
+
+`frontend/app/api/auth/login/route.ts` 与 `.../register/route.ts` 在 `AUTH_MOCK=1` 时返回固定响应并下发两枚 cookie。
+
+- 为什么不是 MSW：需要新增依赖，且 service worker 拦截与将来的同源代理路径需要额外对齐；本项目对新增依赖有明确门槛
+- 为什么不是纯 `page.route()`：那样 `localhost:5173/login` 在自己浏览器里点不通，只能靠 E2E 验证，与「前端 UI 变更必须浏览器实际验证」冲突
+- 为什么路由要放在同源：避开 `allowCredentials(false)`、跨源预检与 `credentials: 'include'`，cookie 直接落在前端源上
+
+### D2：页面只依赖同源路径，不直连 `8081`
+
+页面调 `/api/auth/login`；将来接后端时把 route handler 的「未开启」分支换成转发即可，页面零改动。
+
+- 否决方案 A：浏览器直连 `localhost:8081`。否决理由：要改 `backend/WebConfig` 的 `allowCredentials`，且 mock 阶段就要处理跨源，把风险提前
+- 否决方案 C：页面内写死 fetch 到后端 + 测试里 mock。否决理由：页面与 mock 各自演化，接后端时页面必须改
+
+### D3：mock 由 `AUTH_MOCK` 显式开关，默认关闭，未开启返回 404
+
+未开启时返回 HTTP 404 与 `code=40400` 的统一错误体，不下发 cookie。否决「未开启时转发到后端」：本 change 不含转发实现，静默 501/转发都会掩盖「后端未就绪」这一事实。
+
+### D4：文案唯一来源是响应体 `message`
+
+页面不建立 `code → 文案` 映射表，只做状态分流（401 / 403 / 423 / 400 / 其他），文案一律取自 `message`。
+
+- 这是抗枚举的结构性保证：只要不按 `code` 生成文案，「账号不存在」与「密码错误」在 UI 上就不可能分叉
+- 否决方案：前端按 `code` 维护文案表。否决理由：后端将来新增 `code` 或调整措辞时，前端会静默显示过期文案，且极易多写出一句「该邮箱未注册」
+
+### D5：首次定义 `400` 的字段级错误形状为 `data.fields[{field, message}]`
+
+`api-convention` 只要求「`data` 中包含该字段名与对应的错误原因」，未定形状。本 change 定形状并写入规格，后续后端 MUST 照此实现。
+
+- 备选：`data.errors` / `data.violations` / 直接 `{email: "..."}`。选 `fields` 数组的理由：数组能保持顺序、能容纳重复字段、能与 `FieldViolation`（后端已存在同名类）语义对应，且不含嵌套层级
+
+### D6：密码规则 8–64 字符，不做组合要求
+
+否决「必须含大小写 + 数字 + 符号」：组合规则会把可枚举的强度要求变成前端文案分支，且与抗枚举目标无益；长度下限已覆盖主要风险。规则在登录与注册两页共用同一实现。
+
+### D7：`/register` 不设「确认密码」字段
+
+与契约「注册只收邮箱与密码」1:1 对齐，请求体不出现第三个键。已否决「确认密码纯前端校验」：多一个不发送的字段，会让请求体与表单结构产生偏差，且密码管理器体验更差。
+
+### D8：`next` 只允许站内相对路径
+
+判定规则：以单个 `/` 开头、不以 `//` 开头、不含 `://` 与反斜杠；否则回落 `/`。这是防开放重定向的最小必要校验，写在共享模块里以便单测覆盖。
+
+### D9：`423` 倒计时用客户端定时器递减，不自动重试
+
+初始值取 `data.retryAfterSeconds`（非正整数时按 900 兜底但不在 spec 中承诺）；每秒递减；归零解锁。倒计时仅用于展示，不作为授权依据（契约 6 节已承认其精度受时钟偏差影响）。
+
+### D10：不引入表单库，用受控组件 + 纯函数校验
+
+校验逻辑放在 `frontend/lib/` 的纯函数里（`validateCredentials`、`resolveNextPath`、`normalizeApiFailure`），组件只做状态编排。否决 `react-hook-form` + `zod`：为两个字段引入两个依赖不划算，且纯函数更好单测。
+
+### D11：错误状态模型为「字段错误映射 + 表单级错误 + 锁定剩余秒数」三件套
+
+```
+formState = {
+  fieldErrors: { email?, password? },
+  formError: string | null,     // 401 / 403 / 423 / 未知 / 网络
+  lockRemaining: number | null  // 非 null 即处于锁定倒计时
+}
+```
+
+`data.fields` 中无法匹配的条目落到 `formError` 的补充区而不丢失（对应规格的「未匹配到字段」场景）。
+
+### D12：三个页面共用 `(auth)` 路由组布局提供页头
+
+`frontend/app/(auth)/layout.tsx` 提供统一页头与「返回首页」链接，三个页面只写表单主体。否决「每个页面各写一遍页头」：违反既有 AI 助手页的做法，且三处文案易漂移。
+
+### D13：mock 的五个分支由固定邮箱触发
+
+集中在 mock 模块顶部声明，E2E 通过改输入命中分支，无需重启服务：
+
+| 输入 | 响应 |
+|---|---|
+| 其余合法邮箱 + 任意合法密码 | 200 / `code=0` + 两枚 cookie |
+| 密码为 `wrongpass` | 401 / `40100` |
+| 邮箱为 `unverified@example.com` | 403 / `40300` |
+| 邮箱为 `locked@example.com` | 423 / `42300`，`data.retryAfterSeconds=900` |
+| 邮箱为 `invalid@example.com` | 400 / `40000`，`data.fields=[{field:"email",message:"邮箱格式不正确"}]` |
+
+这张表是 mock 的实现细节，不进规格；规格只约束响应形态与 cookie 属性。
+
+### D14：登录成功的可见反馈用一次性 URL 标记，而非登录态读取
+
+登录成功后，仅当解析出的目标为 `/` 时，跳转到 `/?login=success`；首页渲染一个客户端组件读取该参数并显示提示，挂载时用 `router.replace` 删除该参数（保留 `city` / `topic` 等其余参数）。
+
+- 为什么不用登录态判定：那需要 `/me` 与 SSR 读 cookie，会把“登录态守卫”提前拉进本 change（见 proposal 的 Out of Scope）
+- 为什么不用 `sessionStorage`：一个只活一次的标志写入存储后会残留，而 URL 参数在清理后自然归零；且标志不属凭证，不撞“凭证不落存储”的约束
+- 为什么仅在目标为 `/` 时附带：其他目标（如 `/assistant`）没有消费方，附带只会留下脏参数
+- 否决方案：首页服务端根据 cookie 显示用户邮箱。否决理由：需要读 `HttpOnly` cookie 与 `/me`，且会在 URL 与页面同时暴露账号信息，与抗枚举风格不一致
+- 实现约束：组件放在 `components/auth/login-notice.tsx` 并在 `app/page.tsx` 作为 `<HomeShell>` 的兄弟节点渲染（与 `<AiEntry>` 同位置），不进入六插槽；`useSearchParams` 需要 Suspense 边界，装配时用 `<Suspense>` 包裹以免构建期报静态渲染错误
+- 代价：该提示只能证明“刚才从登录页跳回来”，不能证明“当前已登录”（刷新即消失）。这是刻意的范围边界，不是缺陷
+
+## Risks / Trade-offs
+
+- **`AUTH_MOCK` 误开等于假登录** → 默认关闭；未开启返回 404；E2E 在 `webServer.env` 显式注入；上线前把该变量列入部署检查
+- **`400` 的 `data.fields` 形状是首次定义，会绑定后端** → 写入 `auth-pages` 规格；后续后端 change 的 proposal MUST 引用本条，避免各写一套
+- **mock 分支靠固定邮箱，与真实后端语义无关** → 集中声明 + 注释；E2E 只依赖这五个输入，不散落到断言文案里
+- **倒计时受后台标签页节流影响，显示值可能与真实剩余不符** → 仅作展示；规格已禁止把倒计时作为授权依据，也禁止归零后自动重试
+- **本 change 不含 401 单飞，将来接真实后端时缺一层** → 状态模型已把 401 独立成支路，后续 change 只需在 401 分支插入续期器，不需要重排页面结构
+- **`/verify` 不携带邮箱与状态** → 有意为之（抗枚举）；代价是用户无法在页面上确认「信发给了哪个邮箱」，若产品后续要求显示，需先解决「不回显邮箱也能自证」的设计问题
+- **一次性提示只能证明“刚登录过”，不能证明“当前已登录”** → 刷新即消失，且用户可手改 `?login=success` 自欺；这只是过渡反馈，真实登录态由后续 change（`/me` + 登录态守卫）取代
+- **URL 参数清理会触发一次历史记录替换** → 用 `router.replace` 而非 `push`，避免“返回”回到带参数的地址；清理时保留 `city` / `topic`，否则会把筛选条件一起抹掉
+- **已知既有缺陷不在本 change 范围**：`components/ui/textarea.tsx` 从 `cn` 包导入 `cn`（其余组件用 `@/lib/utils`），本次不修改，仅记录
+
+## Migration Plan
+
+- 部署：三个页面与两个 mock 端点全部是新增文件，无数据迁移、无既有路由改动
+- 回滚：删除 `frontend/app/(auth)/`、`frontend/app/api/auth/`、`frontend/lib/auth*`、`frontend/components/auth/` 与对应测试，并移除 `app/page.tsx` 中的 `<LoginNotice />` 装配即可；不需要回滚后端或数据库
+- 兼容性：既有 `/`、`/health`、`/assistant` 的可观察行为不变；`ui-foundation` 与 `frontend-shell` 的规格不需要修改
+- 向后衔接：真实后端就绪后另起 change，把 route handler 的「未开启」分支替换为转发，并补 401 单飞；届时本规格不变
+
+## Open Questions
+
+- `/verify` 是否需要携带 `?next=` 以在完成验证后回跳原页面。这属于邮箱验证单元，不影响本 change 的规格与任务分解，届时如需要应作为规格变更提出

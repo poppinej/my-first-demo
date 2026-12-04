@@ -1,0 +1,269 @@
+# 变更规格：注册与登录前端页面
+
+## Purpose
+
+让访客在浏览器中完成邮箱 + 密码的注册与登录，并按服务端返回的状态码分流到正确的下一步，同时保证界面本身不会泄漏账号是否存在。
+
+## ADDED Requirements
+
+### Requirement: 登录表单的字段与本地校验
+
+系统 SHALL 在 `/login` 提供邮箱与密码两个必填输入项。提交前 SHALL 去除邮箱首尾空白；邮箱不满足基本格式（含 `@` 与域名部分）或密码长度不在 8–64 之间时 MUST NOT 发起请求，并在对应输入项就地提示。邮箱大小写 MUST NOT 在前端被改写。
+
+#### Scenario: 邮箱格式不合法
+
+- **WHEN** 用户在邮箱项输入不含 `@` 的文本并提交
+- **THEN** 不发起任何网络请求，邮箱输入项旁出现可读的格式提示
+
+#### Scenario: 密码长度不合法
+
+- **WHEN** 用户输入 7 位密码并提交
+- **THEN** 不发起任何网络请求，密码输入项旁出现长度提示
+
+#### Scenario: 邮箱首尾空白被去除
+
+- **WHEN** 用户输入 ` user@example.com ` 并提交合法密码
+- **THEN** 请求体中的邮箱为去除首尾空白后的 `user@example.com`，且大小写保持用户输入
+
+#### Scenario: 合法输入发起提交
+
+- **WHEN** 用户输入合法邮箱与 8 位以上密码并提交
+- **THEN** 页面发起一次登录请求
+
+### Requirement: 登录请求仅以 JSON 提交
+
+系统 SHALL 以 `POST` 与 `Content-Type: application/json` 提交登录请求，请求体 MUST 只含 `email` 与 `password` 两个键。MUST NOT 使用表单默认编码（`application/x-www-form-urlencoded`）提交。
+
+#### Scenario: 提交形态
+
+- **WHEN** 用户提交合法的登录表单
+- **THEN** 请求方法为 POST，`Content-Type` 为 `application/json`，请求体恰好包含 `email` 与 `password`
+
+#### Scenario: 不从 URL 传递凭证
+
+- **WHEN** 用户提交登录表单
+- **THEN** 请求 URL 与其 query string 中不含邮箱以外的凭证信息，也不含密码
+
+### Requirement: 提交期间防重复提交
+
+在登录或注册请求返回之前，系统 SHALL 禁用提交按钮并显示处理中状态，MUST NOT 因用户重复点击或重复回车发出第二个请求。
+
+#### Scenario: 快速重复点击
+
+- **WHEN** 请求尚未返回时用户连续点击提交按钮两次
+- **THEN** 只发出一次请求，提交按钮在处理期间为禁用状态
+
+### Requirement: 失败文案以服务端 message 为唯一来源
+
+任一失败响应中，系统 SHALL 原样展示响应体的 `message` 文本。MUST NOT 由前端按 `code` 拼装或改写面向用户的错误文案，MUST NOT 追加可区分「账号不存在」与「密码错误」的补充说明。
+
+#### Scenario: 401 显示服务端原文
+
+- **WHEN** 登录请求返回 HTTP 401 与 `code=40100`、`message` 为某段文本
+- **THEN** 页面显示的错误文本与该 `message` 逐字一致，不含前端自造的补充句子
+
+#### Scenario: 未知错误码不生成新文案
+
+- **WHEN** 登录请求返回一个前端未特殊处理的 `code`
+- **THEN** 页面仍只显示响应体的 `message`，不出现前端自造的兜底措辞
+
+### Requirement: 400 的字段级错误落到对应输入项
+
+当响应为 HTTP 400 且 `data.fields` 为非空数组时，系统 SHALL 把每项的 `message` 显示在 `field` 所指输入项旁；`field` 无法匹配任一输入项时，该项 SHALL 显示在表单级错误区且不丢失。
+
+#### Scenario: 匹配到字段
+
+- **WHEN** 响应 `data.fields` 为 `[{ "field": "email", "message": "邮箱格式不正确" }]`
+- **THEN** 该文案显示在邮箱输入项旁，且通过无障碍属性与该输入项关联
+
+#### Scenario: 未匹配到字段
+
+- **WHEN** 响应 `data.fields` 中的 `field` 不等于 `email` 或 `password`
+- **THEN** 该文案显示在表单级错误区，页面不出现未捕获异常
+
+### Requirement: 401 保留输入并停留原页
+
+收到 HTTP 401 时，系统 SHALL 保留用户已输入的邮箱与密码、停留在当前页面，MUST NOT 清空表单、MUST NOT 跳转。
+
+#### Scenario: 凭证错误后再次尝试
+
+- **WHEN** 登录返回 HTTP 401 与 `code=40100`
+- **THEN** 页面停留在 `/login`，邮箱与密码输入项仍保留原值，错误提示可见
+
+### Requirement: 403 跳转验证引导页且不清理前端凭证
+
+收到 HTTP 403 时，系统 SHALL 跳转到 `/verify`。前端 MUST NOT 主动删除任何 cookie、MUST NOT 因该响应清空已保存的登录态。
+
+#### Scenario: 未验证邮箱登录成功但被拦截
+
+- **WHEN** 登录返回 HTTP 403 与 `code=40300`
+- **THEN** 页面跳转到 `/verify`，浏览器中已有的 cookie 未被前端删除
+
+### Requirement: 423 展示锁定倒计时并禁止提交
+
+收到 HTTP 423 且 `data.retryAfterSeconds` 为正整数时，系统 SHALL 显示锁定提示与剩余秒数，并按该秒数倒计时；倒计时结束前提交按钮 SHALL 保持禁用。倒计时归零后 MUST 恢复可提交，且 MUST NOT 自动发起登录请求。
+
+#### Scenario: 锁定期间倒计时
+
+- **WHEN** 登录返回 HTTP 423 与 `data.retryAfterSeconds` 为 `900`
+- **THEN** 页面显示锁定提示与 900 秒起的递减剩余时间，提交按钮为禁用状态
+
+#### Scenario: 倒计时归零
+
+- **WHEN** 倒计时走到 0
+- **THEN** 提交按钮恢复可用，页面未自动发起任何请求，用户需手动再次提交
+
+#### Scenario: 锁定期间禁止重复提交
+
+- **WHEN** 倒计时进行中用户尝试提交
+- **THEN** 不发出登录请求
+
+### Requirement: 登录成功的站内跳转
+
+登录成功（HTTP 200 且 `code=0`）后，系统 SHALL 跳转到 `next` 查询参数指定的站内路径，缺省跳转 `/`；`next` 缺失、为空或以 `//`、`http` 开头时 SHALL 一律跳转 `/`。当且仅当解析后的目标为 `/` 时，跳转 SHALL 附带 `login=success`；其余目标 MUST NOT 附带该参数。系统 MUST NOT 把任何 token 写入 `localStorage`、`sessionStorage` 或 URL。
+
+#### Scenario: 默认跳回首页
+
+- **WHEN** 用户在无 `next` 参数的情况下登录成功
+- **THEN** 页面跳转到 `/?login=success`
+
+#### Scenario: 跳转到来源页面
+
+- **WHEN** 用户带着 `?next=/assistant` 登录成功
+- **THEN** 页面跳转到 `/assistant`，地址中不含 `login` 参数
+
+#### Scenario: 站外地址被忽略
+
+- **WHEN** `next` 为 `https://example.com` 或 `//example.com`
+- **THEN** 页面跳转到 `/?login=success`，不跳往站外
+
+#### Scenario: 凭证不落前端存储
+
+- **WHEN** 任一登录或注册请求成功
+- **THEN** `localStorage` 与 `sessionStorage` 中不存在任何 token 值，URL 中也不含 token
+
+### Requirement: 登录成功回到首页的一次性提示
+
+当首页请求带有值为 `success` 的 `login` 查询参数时，系统 SHALL 在首页内容区上方显示一条登录成功提示；提示 MUST NOT 包含邮箱地址、用户标识或任何 token。提示出现后系统 SHALL 从地址栏移除该参数并保留其余查询参数，使刷新页面不再重复显示。未携带该参数或取值不为 `success` 时 MUST NOT 显示该提示。
+
+#### Scenario: 携带参数首次进入首页
+
+- **WHEN** 页面的地址为 `/?login=success`
+- **THEN** 首页出现一条登录成功提示，且地址栏随后变为 `/`（其余查询参数保留）
+
+#### Scenario: 刷新后不再重复显示
+
+- **WHEN** 用户在提示出现后刷新首页
+- **THEN** 首页不再出现该提示
+
+#### Scenario: 参数取值不是 success
+
+- **WHEN** 页面的地址为 `/?login=failed` 或不含 `login` 参数
+- **THEN** 首页不出现登录成功提示，页面其余区块渲染不受影响
+
+#### Scenario: 提示不暴露账号信息
+
+- **WHEN** 登录成功提示显示时检查其可见文本
+- **THEN** 文本中不含 `@` 形式的邮箱地址，也不含任何 token 值
+
+### Requirement: 注册表单不含确认密码字段
+
+系统 SHALL 在 `/register` 提供与登录相同的邮箱与密码两个字段及相同校验规则；MUST NOT 提供「确认密码」输入项，请求体 MUST 只含 `email` 与 `password`。
+
+#### Scenario: 页面只有两个输入项
+
+- **WHEN** 打开 `/register`
+- **THEN** 表单内可输入的字段恰好为邮箱与密码两项
+
+#### Scenario: 请求体不含额外字段
+
+- **WHEN** 用户提交合法的注册表单
+- **THEN** 请求体恰好包含 `email` 与 `password`
+
+### Requirement: 注册结果不区分邮箱是否已存在
+
+注册响应中，系统 SHALL 只展示响应体的 `message` 并跳转到 `/verify`。MUST NOT 出现「已注册」「已被使用」「已存在」等可推断该邮箱曾被使用的措辞，MUST NOT 依据响应差异呈现不同的成功或失败文案。
+
+#### Scenario: 已注册邮箱与全新邮箱同形
+
+- **WHEN** 依次用已注册邮箱与全新邮箱提交注册，两者返回状态、`code` 与 `message` 均相同
+- **THEN** 两次页面呈现的错误或提示文本完全一致，且都跳转 `/verify`
+
+#### Scenario: 渲染结果不含泄漏措辞
+
+- **WHEN** 检查 `/register` 页面在注册成功后的可见文本与页面源码
+- **THEN** 不存在「已注册」「已被使用」「邮箱存在」一类措辞
+
+### Requirement: 验证引导页的内容边界
+
+`/verify` SHALL 说明「验证邮件已发送，请前往邮箱完成验证」这一下一步动作，并提供返回首页入口。该页 MUST NOT 提供验证码输入框或「重新发送」按钮，MUST NOT 显示具体邮箱地址或任何账号状态。
+
+#### Scenario: 页面内容
+
+- **WHEN** 打开 `/verify`
+- **THEN** 页面出现验证步骤说明与返回首页入口，且不含任何输入项
+
+#### Scenario: 不暴露邮箱与状态
+
+- **WHEN** 检查 `/verify` 的可见文本
+- **THEN** 文本中不含 `@` 形式的邮箱地址，也不含 `locked`、`deleted`、`email_unverified` 等状态字面量
+
+### Requirement: 子页面提供返回首页入口
+
+`/login`、`/register`、`/verify` 三个页面 SHALL 在页头提供指向 `/` 的「返回首页」链接，且该链接 MUST 可通过键盘聚焦并用回车激活。
+
+#### Scenario: 键盘可达
+
+- **WHEN** 用户在任一页面用 Tab 聚焦「返回首页」并按下回车
+- **THEN** 页面跳转到 `/`
+
+### Requirement: mock 端点的启用边界
+
+`/api/auth/login` 与 `/api/auth/register` SHALL 仅在运行环境设置了 `AUTH_MOCK=1` 时返回 mock 响应。未设置时 MUST 返回 HTTP 404 与统一错误体（`code=40400`），MUST NOT 下发任何 cookie、MUST NOT 视为登录成功。
+
+#### Scenario: 开启 mock
+
+- **WHEN** 以 `AUTH_MOCK=1` 启动前端并提交合法登录请求
+- **THEN** 返回 HTTP 200 与 `code=0`，并携带两枚设置 cookie 的响应头
+
+#### Scenario: 未开启 mock
+
+- **WHEN** 未设置 `AUTH_MOCK` 时提交登录请求
+- **THEN** 返回 HTTP 404 与 `code=40400` 的统一错误体，响应中不含设置 cookie 的响应头
+
+### Requirement: mock 成功响应携带两枚 cookie
+
+mock 登录与注册的成功响应 SHALL 携带两枚 cookie：`auth_token`（`HttpOnly`、`SameSite=Lax`、`Path=/`、`Max-Age=900`）与 `refresh_token`（`HttpOnly`、`SameSite=Lax`、`Path=/api/auth/refresh`、`Max-Age=604800`）。响应体 MUST NOT 出现任何 token 原文。
+
+#### Scenario: cookie 属性
+
+- **WHEN** 收到 mock 成功响应
+- **THEN** 浏览器中存在上述两枚 cookie，属性与规定一致，且两枚均为 `HttpOnly`
+
+#### Scenario: 响应体不含 token
+
+- **WHEN** 检查 mock 成功响应的响应体
+- **THEN** 响应体为 `{code, message, data}` 结构且不包含两枚 cookie 的值
+
+### Requirement: mock 拒绝非 JSON 请求
+
+mock 端点 SHALL 对 `Content-Type` 不是 `application/json` 的请求返回 HTTP 400 与 `code=40000`，且 MUST NOT 下发任何 cookie。
+
+#### Scenario: 表单编码提交被拒
+
+- **WHEN** 以 `application/x-www-form-urlencoded` 向 mock 端点提交合法字段
+- **THEN** 返回 HTTP 400 与 `code=40000`，响应中没有设置 cookie 的响应头
+
+### Requirement: 输入项具备可访问名称与错误关联
+
+每个输入项 SHALL 通过可见 `label` 或 `aria-label` 提供可访问名称。字段级错误出现时，系统 SHALL 用 `aria-describedby` 把提示与对应输入项关联，且错误区域 SHALL 具备 `role="alert"`。
+
+#### Scenario: 可访问名称
+
+- **WHEN** 在 `/login` 或 `/register` 按可访问名称查询输入项
+- **THEN** 能分别查到名称为「邮箱」与「密码」的输入框
+
+#### Scenario: 错误与输入项关联
+
+- **WHEN** 字段级错误出现
+- **THEN** 该输入项的 `aria-describedby` 指向展示该错误的元素，且该元素带有 `role="alert"`
