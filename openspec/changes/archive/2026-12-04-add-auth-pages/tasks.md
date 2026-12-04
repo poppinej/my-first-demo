@@ -60,8 +60,8 @@
 - [x] 7.3 运行 `node .harness/gates/check.mjs`，退出码为 0
 - [x] 7.4 运行 `openspec validate --all --strict`，无错误与警告
 - [x] 7.5 新建 `docs/decisions/0005-auth-pages-mock-first.md`，记录五项决定：同源 mock 端点与 `AUTH_MOCK` 开关、`data.fields[{field,message}]` 形状、`next` 站内白名单、登录成功用一次性 `?login=success` 做可见反馈（而非读取登录态）、契约 §1.3 的 CORS / SSR 要求在本架构下作废；并在 `docs/decisions/README.md` 补索引行
-- [ ] 7.6 在 `frontend/` 子仓库提交并推送 `main`，确认 `git -C frontend status` 干净
-- [ ] 7.7 回顶层提交子模块指针（`git add frontend`）与本次 change 文档，确认 `git status` 中 `frontend` 不再显示改动
+- [x] 7.6 在 `frontend/` 子仓库提交并推送 `main`，确认 `git -C frontend status` 干净
+- [x] 7.7 回顶层提交子模块指针（`git add frontend`）与本次 change 文档，确认 `git status` 中 `frontend` 不再显示改动
 
 ## 8. 评审修复（代码评审发现的规格偏差）
 

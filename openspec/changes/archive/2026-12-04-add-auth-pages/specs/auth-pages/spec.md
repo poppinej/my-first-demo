@@ -88,7 +88,7 @@
 
 ### Requirement: 400 的字段级错误落到对应输入项
 
-当响应为 HTTP 400 且 `data.fields` 为非空数组时，系统 SHALL 把每项的 `message` 显示在 `field` 所指输入项旁；`field` 无法匹配任一输入项时，该项 SHALL 显示在表单级错误区且不丢失。
+当响应为 HTTP 400 且 `data.fields` 为非空数组时，系统 SHALL 把每项的 `message` 显示在 `field` 所指输入项旁；`field` 无法匹配任一输入项时，该项 SHALL 显示在表单级错误区。响应体顶层的 `message` SHALL 同时出现在表单级错误区，MUST NOT 因存在 `data.fields` 而被丢弃。
 
 #### Scenario: 匹配到字段
 
@@ -99,6 +99,11 @@
 
 - **WHEN** 响应 `data.fields` 中的 `field` 不等于 `email` 或 `password`
 - **THEN** 该文案显示在表单级错误区，页面不出现未捕获异常
+
+#### Scenario: 顶层 message 与字段错误同时呈现
+
+- **WHEN** 响应 400 且同时带有顶层 `message` 与 `data.fields`
+- **THEN** 表单级错误区包含顶层 `message`，字段级文案仍显示在对应输入项旁
 
 ### Requirement: 401 保留输入并停留原页
 
@@ -163,7 +168,7 @@
 
 ### Requirement: 登录成功的站内跳转
 
-登录成功（HTTP 200 且 `code=0`）后，系统 SHALL 跳转到 `next` 查询参数指定的站内路径，缺省跳转 `/`；`next` 缺失、为空或以 `//`、`http` 开头时 SHALL 一律跳转 `/`。当且仅当解析后的目标为 `/` 时，跳转 SHALL 附带 `login=success`；其余目标 MUST NOT 附带该参数。系统 MUST NOT 把任何 token 写入 `localStorage`、`sessionStorage` 或 URL。
+登录成功（HTTP 200 且 `code=0`）后，系统 SHALL 跳转到 `next` 查询参数指定的站内路径，缺省跳转 `/`；`next` 缺失、为空、以 `//` 或 `http` 开头、含反斜杠或 URL 控制字符、或解析后落在站外域名时 SHALL 一律跳转 `/`。当且仅当解析后的目标为 `/` 时，跳转 SHALL 附带 `login=success`；其余目标 MUST NOT 附带该参数。系统 MUST NOT 把任何 token 写入 `localStorage`、`sessionStorage` 或 URL。
 
 #### Scenario: 默认跳回首页
 
@@ -178,6 +183,11 @@
 #### Scenario: 站外地址被忽略
 
 - **WHEN** `next` 为 `https://example.com` 或 `//example.com`
+- **THEN** 页面跳转到 `/?login=success`，不跳往站外
+
+#### Scenario: 控制字符与反斜杠被忽略
+
+- **WHEN** `next` 为携带换行、制表或反斜杠的变形地址（如 `/%0A/example.com` 解码后的形态）
 - **THEN** 页面跳转到 `/?login=success`，不跳往站外
 
 #### Scenario: 凭证不落前端存储
@@ -239,7 +249,7 @@
 
 ### Requirement: 验证引导页的内容边界
 
-`/verify` SHALL 说明「验证邮件已发送，请前往邮箱完成验证」这一下一步动作，并提供返回首页入口。该页 MUST NOT 提供验证码输入框或「重新发送」按钮，MUST NOT 显示具体邮箱地址或任何账号状态。
+`/verify` SHALL 说明「验证邮件已发送，请前往邮箱完成验证」这一下一步动作，并提供返回首页入口。该页 MUST NOT 提供验证码输入框或「重新发送」按钮，MUST NOT 显示具体邮箱地址或任何账号状态。以 `?message=` 传入注册成功响应的 `message` 时，该页 SHALL 原样展示这段文本；未传入时 MUST NOT 渲染该状态区。
 
 #### Scenario: 页面内容
 
@@ -250,6 +260,11 @@
 
 - **WHEN** 检查 `/verify` 的可见文本
 - **THEN** 文本中不含 `@` 形式的邮箱地址，也不含 `locked`、`deleted`、`email_unverified` 等状态字面量
+
+#### Scenario: 展示注册成功文案
+
+- **WHEN** 注册成功后跳转到 `/verify?message=<服务端 message>`
+- **THEN** 页面以状态区原样展示该文案，且页面其余内容与不含 `message` 时一致
 
 ### Requirement: 子页面提供返回首页入口
 
@@ -332,12 +347,17 @@ mock 登录与注册的成功响应 SHALL 携带两枚 cookie：`auth_token`（`
 
 ### Requirement: mock 拒绝非 JSON 请求
 
-mock 端点 SHALL 对 `Content-Type` 不是 `application/json` 的请求返回 HTTP 400 与 `code=40000`，且 MUST NOT 下发任何 cookie。
+mock 端点 SHALL 对 `Content-Type` 不是 `application/json` 的请求返回 HTTP 400 与 `code=40000`，且 MUST NOT 下发任何 cookie。判定 SHALL 只比较分号前的媒体类型：`application/json; charset=utf-8` 视为合法，`text/plain; profile=application/json` MUST 被拒绝。
 
 #### Scenario: 表单编码提交被拒
 
 - **WHEN** 以 `application/x-www-form-urlencoded` 向 mock 端点提交合法字段
 - **THEN** 返回 HTTP 400 与 `code=40000`，响应中没有设置 cookie 的响应头
+
+#### Scenario: 参数化媒体类型
+
+- **WHEN** 分别以 `application/json; charset=utf-8` 与 `text/plain; profile=application/json` 提交
+- **THEN** 前者正常处理，后者返回 HTTP 400 与 `code=40000`
 
 ### Requirement: mock 端点仅响应 POST
 
