@@ -2,10 +2,13 @@
 
 Playwright 用例放在本目录，共享代码放在 `support/`。顶层仓库是唯一的运行入口，`frontend/`、`backend/` 不改一行代码。
 
+用例按是否依赖真实后端分两套：`*.spec.ts` 是 mock 套件（默认 `AUTH_MOCK=1`，不需要后端）；`*.real.spec.ts` 是真实后端套件，由 `playwright.real.config.ts` 单独运行。主配置用 `testIgnore` 排除后者，两边不会误收。
+
 ## 命令
 
 ```powershell
-npm run test:e2e             # 单命令跑全部用例（自动拉起 3000 端口）
+npm run test:e2e             # mock 套件：自动拉起 3000 端口，不需要后端
+npm run test:e2e:real        # 真实后端套件：需 dev 后端，见下文
 npm run test:e2e:headed      # 有头模式，观察交互
 npm run test:e2e:report      # 打开上次运行的 HTML 报告
 ```
@@ -13,13 +16,14 @@ npm run test:e2e:report      # 打开上次运行的 HTML 报告
 指定文件或按标题过滤：
 
 ```powershell
-npx playwright test tests/e2e/homepage-hero.spec.ts
+npx playwright test tests/e2e/homepage-hero.spec.ts   # mock 套件
+npm run test:e2e:real -- tests/e2e/session.real.spec.ts
 npx playwright test -g "S5"
 ```
 
 ## 新增一个模块的用例（三步）
 
-1. 新建 `tests/e2e/<module>.spec.ts`。
+1. 新建 `tests/e2e/<module>.spec.ts`；需要登录态或真实后端时命名为 `<module>.real.spec.ts`。
 2. 从 `support` 引 `test`/`expect`、视口常量与几何断言。
 3. 写完直接跑，**不需要改 `playwright.config.ts`，也不需要新建 OpenSpec change**。
 
@@ -58,10 +62,28 @@ test.describe('某模块 — 桌面端', () => {
 
 ```powershell
 $env:JAVA_HOME = 'D:\coder\jdk\graalvm17'
+$env:SPRING_PROFILES_ACTIVE = 'dev'
+$env:AUTH_JWT_SECRET = '<至少 32 字节的本地随机串>'
 mvn -f backend/pom.xml spring-boot:run
 ```
 
 可选参数：前端读 `BACKEND_URL`（默认 `http://localhost:8081`，见 `frontend/.env.example`）。把它指向本地 mock 服务，就能在不起真实后端的前提下测服务端取数的区块；注意改动的是前端进程的环境变量，不是 `page.route`。
+
+## 真实后端套件
+
+`*.real.spec.ts` 会验证登录态、会话门禁与退出：登录/登出走真实后端，`/me` 也由服务端直连读取。运行前需要：
+
+1. 以 `dev` profile 启动后端，并设置 `AUTH_JWT_SECRET`（至少 32 字节）；dev profile 才会创建种子账号 `demo@example.com / Password123`（可用 `DEV_SEED_EMAIL` / `DEV_SEED_PASSWORD` 覆盖）。
+2. **不要设置 `AUTH_MOCK`**：`playwright.real.config.ts` 已显式把 `AUTH_MOCK` 置空，登录不会被 mock。
+3. 3000 端口上没有正在运行的 mock 前端：`reuseExistingServer: true` 会复用它，导致真实用例拿不到真实会话。先停掉手动起的 `npm --prefix frontend run dev` 或换端口。
+4. 后端地址不是默认值时，用 `BACKEND_URL` 指定（同时作用于前端服务端取数）。
+
+```powershell
+npm run test:e2e:real                          # 全部真实套件
+npm run test:e2e:real -- tests/e2e/session.real.spec.ts
+```
+
+真实套件用例：`session.real.spec.ts`（首页账户区、`/assistant` 门禁、退出、匿名重定向）、`ai-assistant.real.spec.ts`（对话页全部交互，每个用例前置登录）。
 
 ## 什么时候仍然需要 OpenSpec change
 

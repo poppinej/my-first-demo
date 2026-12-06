@@ -37,7 +37,7 @@
 - 角色与权限（RBAC）、MFA、多设备会话管理界面（会话列表与单设备下线）、接口限流。
 - **其他敏感字段的安全边界**：头像、简介、支付信息、第三方凭证等非用户核心字段的脱敏规则，后续单独成文。
 - **手机号注册 / 短信验证、第三方 OAuth 登录**：本期不做。凭证形式固定为「邮箱 + 密码」，故不引入手机号与 OAuth 相关的状态分支。
-- **表 B 中尚未实现的四个端点**（登出、重发验证、完成验证、密码重置申请）：本期只保留豁免规则，接口本身随各自流程单元交付。
+- **表 B 中四个端点的交付分工**：登出随 `add-auth-session` 交付，重发验证与完成验证随 `add-email-verification` 交付，密码重置申请仍不在本期；接口细节以对应 change 的规格为准。
 - 前端呈现：登录页、验证引导页、锁定提示页的具体设计与路由。
 
 以上每一项落地时，各自新建 Spec 文档与 OpenSpec change，不在本文档内追加。
@@ -142,7 +142,8 @@
 |---|---|---|---|
 | 豁免端点 | 登录 | 仅判锁定，不做业务拦截（表 C） | 是 |
 | 豁免端点 | 刷新（`POST /api/auth/refresh`） | 不看锁定与未验证，仅拒 `deleted`（表 B） | 是 |
-| 豁免端点 | 登出、重发验证、完成验证、密码重置申请 | 否 | 否（预留，仅保留豁免规则） |
+| 豁免端点 | 登出、重发验证、完成验证 | 否 | 是（随 `add-auth-session` / `add-email-verification`） |
+| 豁免端点 | 密码重置申请 | 否 | 否（预留，仅保留豁免规则） |
 | 受保护端点 | 用户信息类接口（如 `GET /api/auth/me`） | 是 | 是 |
 
 设计意图：豁免名单是**脱困通道**。若登出也被状态拦截，`locked` 用户既用不了业务、也清不掉本地会话；若重发验证被拦截，`email_unverified` 用户永远无法自助恢复。
@@ -454,7 +455,8 @@ export interface UserResponse {
 |---|---|
 | 登录 | 不参与「凭证 → 状态」拦截链，但需先判锁定；完整顺序见表 C |
 | 刷新（`POST /api/auth/refresh`） | 判据为「refresh 行有效（未过期、未作废）」+「账号未注销」。`locked` / `email_unverified` 照常签发 access，状态拦截留给它们访问受保护端点时发生（否则锁定期会把会话彻底踢掉） |
-| 登出、重发验证、完成验证、密码重置申请 | 完全豁免：不看账号状态（本期均为预留，接口未交付） |
+| 登出、重发验证、完成验证 | 完全豁免：不看账号状态（登出随 `add-auth-session`，重发与完成随 `add-email-verification` 交付） |
+| 密码重置申请 | 完全豁免：不看账号状态（仍为预留） |
 
 **表 C：登录端点的判定顺序**（顺序固定，不得换序）
 
@@ -567,7 +569,7 @@ ACCOUNT_LOCKED(42300, "账号已被锁定", HttpStatus.LOCKED);
 | 项 | 约定 |
 |---|---|
 | 清除口径 | 业务端点 401 只清 `auth_token`（Scenario 21）；refresh 端点 401 清两枚（Scenario 32） |
-| 登出 | 本期不提供登出接口；失效只能来自轮换撤销、改密、注销或过期 |
+| 登出 | `POST /api/auth/logout`（随 `add-auth-session` 交付）：任意凭证状态返回 200、清两枚 cookie、撤销 refresh 链；失效也可来自轮换撤销、改密、注销或过期 |
 | 泄漏面 | 任一 token MUST NOT 出现在 URL、query、响应体、localStorage 与日志（Scenario 15） |
 | CSRF 防护 | 两枚均 `SameSite=Lax`；状态变更接口只接受 `application/json`，且 MUST NOT 用 GET 改状态（Scenario 22） |
 | 密钥 | JWT 签名密钥从环境变量读取（1.3）；refresh 是随机串，哈希用 SHA-256 且不加盐——值本身已是高熵，慢哈希无收益 |
@@ -718,7 +720,7 @@ replaced_by  BIGINT       NULL          -- 轮换链指针，仅用于审计，�
 | 9 | ~~`nickname` 是否唯一、是否可改~~ | 已定：本期无写入路径，恒为 `null`；唯一性与可改性随资料编辑单元确定 | — |
 | 10 | ~~Token 的存放与传输方式~~ | 已定：双 token 均走 `HttpOnly` + `SameSite=Lax` cookie；access `Path=/`，refresh `Path=/api/auth/refresh` | — |
 | 11 | ~~Token 有效期与是否续期~~ | 已定：access 15 分钟；refresh 7 天，由 `/api/auth/refresh` 轮换续期 | — |
-| 12 | ~~登出是否纳入本期~~ | 已定：不纳入；失效靠 refresh 撤销（改密 / 注销 / 重用检测）与自然过期 | — |
+| 12 | ~~登出是否纳入本期~~ | 已定：纳入；由 `add-auth-session` 交付 `POST /api/auth/logout`，同时保留 refresh 撤销（改密 / 注销 / 重用检测）与自然过期 | — |
 | 13 | ~~是否采用双 token、refresh 如何轮换~~ | 已定：双 token；refresh 一次性轮换 + 重用检测整链撤销，用 `family_id` 标识轮换链 | — |
 
 > 13 项全部定稿，无待定项。密码重置流程与资料编辑（`nickname` 写入）的接口细节随各自单元确定，不影响本契约的 2 节场景。

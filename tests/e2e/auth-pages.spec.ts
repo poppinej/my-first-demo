@@ -55,13 +55,36 @@ test.describe('登录成功与凭证落盘', () => {
   })
 
   test('next 指定站内路径时按该路径落地', async ({ page }) => {
-    await page.goto('/login?next=%2Fassistant')
+    // 用非受保护路径：/assistant 已加服务端门禁，mock 套件（无真实后端）无法进入。
+    await page.goto('/login?next=%2Fhealth')
 
     await loginForm(page).getByLabel('邮箱').fill(EMAIL)
     await loginForm(page).getByLabel('密码').fill(PASSWORD)
     await loginForm(page).getByRole('button').click()
 
-    await expect.poll(() => pathname(page)).toBe('/assistant')
+    await expect.poll(() => pathname(page)).toBe('/health')
+  })
+})
+
+test.describe('首页账户区 — mock 套件', () => {
+  test('未登录首页显示带 next 的登录链接', async ({ page }) => {
+    await page.goto('/')
+
+    const login = page.getByRole('navigation', { name: '账户' }).getByRole('link', { name: '登录' })
+
+    await expect(login).toBeVisible()
+    await expect(login).toHaveAttribute('href', '/login?next=%2F')
+  })
+
+  test('mock 登录后首页仍显示登录链接，不冒充已登录', async ({ page }) => {
+    await submitLogin(page)
+    await expect.poll(() => pathname(page)).toBe('/')
+
+    const account = page.getByRole('navigation', { name: '账户' })
+
+    // mock 只伪造登录响应，/me 永远转发真实后端；无有效会话时不得显示已登录态。
+    await expect(account.getByRole('link', { name: '登录' })).toBeVisible()
+    await expect(account.getByRole('button', { name: '退出' })).toHaveCount(0)
   })
 })
 

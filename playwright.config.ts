@@ -13,6 +13,8 @@ const BASE_URL = 'http://localhost:3000'
  */
 export default defineConfig({
   testDir: './tests/e2e',
+  // 真实后端用例（*.real.spec.ts）由 playwright.real.config.ts 单独运行。
+  testIgnore: '**/*.real.spec.ts',
   timeout: 30_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,

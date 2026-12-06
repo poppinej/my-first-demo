@@ -41,6 +41,24 @@ node .harness/gates/check.mjs --fast # 跳过 test / e2e
 
 > JDK 未切到 17 时门禁会以 `Detected JDK version ... is not in the allowed range [17,)` 直接失败，这是有意设计，不是环境故障。
 
+## 端到端测试
+
+Playwright 用例在 `tests/e2e/`，分 mock 套件与真实后端套件两套，命名约定与排查方式见 [`tests/e2e/README.md`](./tests/e2e/README.md)。
+
+```powershell
+# mock 套件：不需要后端，自动拉起 3000 端口（AUTH_MOCK=1）
+npm run test:e2e
+
+# 真实后端套件：先以 dev profile 启动后端（种子账号 + 至少 32 字节的 AUTH_JWT_SECRET）
+$env:JAVA_HOME = 'D:\coder\jdk\graalvm17'
+$env:SPRING_PROFILES_ACTIVE = 'dev'
+$env:AUTH_JWT_SECRET = '<至少 32 字节的本地随机串>'
+mvn -f backend/pom.xml spring-boot:run
+
+# 另开终端；不要设置 AUTH_MOCK，登录/登出会打到 8081
+npm run test:e2e:real
+```
+
 ## 目录结构
 
 | 路径 | 作用 |
