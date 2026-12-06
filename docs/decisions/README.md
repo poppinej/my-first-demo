@@ -11,6 +11,8 @@
 | [0003](./0003-swap-frontend-to-nextjs.md) | 前端从 Vite + Vue 3 切换为 Next.js（服务端渲染） | 已采纳 | 2026-11-28 |
 | [0004](./0004-database-conventions.md) | 数据库设计规范：雪花主键与不建物理外键 | 已采纳 | 2026-11-28 |
 | [0005](./0005-auth-pages-mock-first.md) | 认证页面以同源 mock 端点先行 | 已采纳 | 2026-12-04 |
+| [0006](./0006-auth-backend-sameorigin-inmemory.md) | 认证后端同域单源转发、内存存储与状态对齐的错误码 | 已采纳 | 2026-12-06 |
+| [0007](./0007-dev-seed-account-local-verification.md) | dev profile 专属种子账号用于本地登录验证 | 已采纳 | 2026-12-06 |
 
 ## 何时写 ADR
 
