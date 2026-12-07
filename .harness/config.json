@@ -11,6 +11,10 @@
       "mvn -f backend/pom.xml -q -DskipTests clean compile",
       "npm --prefix frontend run typecheck"
     ],
+    "api-contract": [
+      "mvn -f backend/pom.xml -q -Dtest=ApiContractSnapshotTest test",
+      "node frontend/scripts/check-api-types.mjs"
+    ],
     "test": [
       "mvn -f backend/pom.xml test",
       "npm --prefix frontend run test:unit"

@@ -114,6 +114,10 @@ openspec archive <id>                    # 归档变更并更新 specs
 node .harness/gates/check.mjs            # 完整门禁
 node .harness/gates/check.mjs --fast     # 跳过较慢的检查
 
+# 接口契约（后端形状变了就跑这两条）
+node .harness/scripts/sync-api-contract.mjs   # 重写契约快照 docs/api/openapi.json
+npm --prefix frontend run api:types           # 重新生成前端派生类型
+
 # 技能维护
 openspec update                          # 刷新 OpenSpec 技能
 
@@ -185,7 +189,7 @@ git submodule update --remote frontend   # 拉取子仓库远端最新并改指�
 ## 9. 扩展方式
 
 - **新增技能**：在 `.qoder/skills/<name>/SKILL.md` 创建，遵循 Superpowers 的 `writing-skills` 技能格式（frontmatter：`name`、`description`）。
-- **新增门禁**：编辑 `.harness/config.json` 的 `gates`，无需改代码。
+- **新增门禁**：在 `.harness/config.json` 的 `gates` 里加命令；若新增的是一个**阶段名**，还必须同步登记 `.harness/gates/check.mjs` 的 `ORDER` 常量，否则该阶段只会被打印成「忽略未知门禁阶段」。
 - **新增规格能力**：走 change 流程创建 `openspec/changes/<id>/specs/<capability>/spec.md`，归档时自动合并进 `openspec/specs/`。
 - **更换工具**：技能目录可整体复制到目标工具的约定路径（如 `.claude/skills/`、`.agents/skills/`）；本文件保持工具无关。
 

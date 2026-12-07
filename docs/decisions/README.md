@@ -13,6 +13,7 @@
 | [0005](./0005-auth-pages-mock-first.md) | 认证页面以同源 mock 端点先行 | 已采纳 | 2026-12-04 |
 | [0006](./0006-auth-backend-sameorigin-inmemory.md) | 认证后端同域单源转发、内存存储与状态对齐的错误码 | 已采纳 | 2026-12-06 |
 | [0007](./0007-dev-seed-account-local-verification.md) | dev profile 专属种子账号用于本地登录验证 | 已采纳 | 2026-12-06 |
+| [0008](./0008-openapi-shape-contract-not-behavior.md) | OpenAPI 契约只描述形状，行为仍由 OpenSpec 裁决 | 已采纳 | 2026-12-07 |
 
 ## 何时写 ADR
 

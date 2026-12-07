@@ -24,7 +24,7 @@ const keepGoing = argv.includes("--keep-going");
 const onlyIndex = argv.indexOf("--only");
 const only = onlyIndex >= 0 ? argv[onlyIndex + 1] : null;
 
-const ORDER = ["openspec", "format", "lint", "typecheck", "test", "e2e"];
+const ORDER = ["openspec", "format", "lint", "typecheck", "api-contract", "test", "e2e"];
 const FAST_SKIPPED = new Set(["test", "e2e"]);
 
 const configPath = join(root, ".harness", "config.json");
