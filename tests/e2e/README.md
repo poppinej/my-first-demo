@@ -81,9 +81,19 @@ mvn -f backend/pom.xml spring-boot:run
 ```powershell
 npm run test:e2e:real                          # 全部真实套件
 npm run test:e2e:real -- tests/e2e/session.real.spec.ts
+npm run test:e2e:real -- tests/e2e/verification.real.spec.ts
 ```
 
-真实套件用例：`session.real.spec.ts`（首页账户区、`/assistant` 门禁、退出、匿名重定向）、`ai-assistant.real.spec.ts`（对话页全部交互，每个用例前置登录）。
+真实套件用例：`session.real.spec.ts`（首页账户区、`/assistant` 门禁、退出、匿名重定向）、`ai-assistant.real.spec.ts`（对话页全部交互，每个用例前置登录）、`verification.real.spec.ts`（注册 → 发件箱取码 → 验证 → 登录；重发冷却不新增邮件）。
+
+### 邮箱验证发件箱
+
+`verification.real.spec.ts` 依赖 `dev` profile 的内存发件箱，验证码只从邮件正文读取，不猜测也不伪造：
+
+- 直连后端 `GET http://localhost:8081/api/dev/mailbox`（不走前端），返回倒序邮件列表（最新在前）。该端点只在 `dev` profile 注册；非 dev 环境返回 404。
+- 发件箱容量 50 封，超出丢弃最旧；后端重启即清空。用例每次注册新邮箱并轮询匹配收件人的邮件，不依赖历史数据。
+- 后端必须设置至少 32 字节的 `AUTH_JWT_SECRET`；否则登录与注册链路无法完成。
+- 重发用例验证冷却内后端沉默成功：发件箱不新增，页面按钮进入 60 秒倒计时。
 
 ## 什么时候仍然需要 OpenSpec change
 

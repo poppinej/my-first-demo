@@ -44,7 +44,9 @@
 - `snapshot(email)`：取当前记录。
 - `consume(email, expected)`：仅当槽位仍是 `expected` 时移除并返回 `true` → 保证一次成功确认只可能发生一次。
 - `recordFailure(email, expected, maxAttempts)`：仍是同一条记录时计数 +1；达到上限直接移除（作废）。
-- `lastIssuedAt(email)`：供冷却判定；`issue` 同时刷新它。
+- 「仍是同一条记录」以 `codeHash` 识别，而非整条记录相等：失败计数会重写 `attemptsUsed` 生成新实例，整条 `equals` 会把自己的上一次失败误判成已被替换。
+- `lastIssuedAt(email)`：最近签发时刻单独存一份，不随槽位消费/作废而消失——否则连着错 5 次把码作废就能绕过剩余冷却。
+- `issueIfCooldownElapsed(record, cooldown)`：在同一次 `compute` 里完成「冷却判定 + 整条替换 + 刷新签发时刻」；冷却未满返回 `false` 且不换码，调用方只在返回 `true` 时发信。并发重发最多只有一次能通过。
 
 慢哈希在锁外完成，锁内只做身份比对与替换（短临界区），避免 PBKDF2 串行化所有验证请求。
 
@@ -53,7 +55,7 @@
 
 ### D3 60 秒冷却采用「沉默成功」，常量两侧各自声明
 
-冷却判定放在 `VerificationService`：冷却期内不签发、不作废旧码，但仍返回统一 200。`VerificationProperties`（`@ConfigurationProperties(prefix = "app.auth.verification")`）承载 `codeTtl = 15m`、`resendCooldown = 60s`、`maxAttempts = 5`、`mailboxCapacity = 50`，写入 `application.yml`。
+冷却判定放在 `VerificationService`：先确认账号仍是 `EMAIL_UNVERIFIED`，再把「检查冷却 + 签发」交给 `issueIfCooldownElapsed` 原子完成；冷却期内不签发、不作废旧码，但仍返回统一 200。`VerificationProperties`（`@ConfigurationProperties(prefix = "app.auth.verification")`）承载 `codeTtl = 15m`、`resendCooldown = 60s`、`maxAttempts = 5`、`mailboxCapacity = 50`，写入 `application.yml`。
 
 前后端无法共享代码常量，因此约定：两端各自声明 60（后端配置、前端 `lib/verification.ts` 的 `RESEND_COOLDOWN_SECONDS`），并在 `docs/specs/auth/core-contract.md` 的值表中登记；两侧单测分别断言 60，任何一侧改动都会红。
 
@@ -77,7 +79,7 @@
 
 - 表单编码 → Spring 抛 `HttpMediaTypeNotSupportedException` → 415/41500。
 - 非法 JSON → `HttpMessageNotReadableException` → 400/40000。
-- 非 POST → 405/40500。
+- 非 POST → 405/40500。`OPTIONS` 显式映射到抛 `BusinessException(METHOD_NOT_ALLOWED)` 的方法：Spring 对未映射的 `OPTIONS` 会自己回 200 并带 Allow 头，绕过统一错误体。
 - 三类都不带 `Set-Cookie`（控制器不返回任何 cookie 头）。
 
 请求 DTO 用 Bean Validation 声明 `@NotBlank`、`@Email`、`@Pattern("\\d{6}")`；但「五类失败同形」不允许把「格式错误」与「码错误」分开：`VerificationService` 内部把所有失败收敛为同一个 `BusinessException(INVALID_PARAM, 固定文案)`，DTO 校验只用于结构性字段（缺失/空）。
@@ -86,7 +88,7 @@
 
 `AuthController.register` 在 `authService.register(...)` 之后调用 `verificationService.issueIfEligible(email)`：内部重新查账号，仅 `EMAIL_UNVERIFIED` 才签发。这样：
 
-- 已激活、已注销邮箱：响应不变，不发信。
+- 已激活、已注销邮箱：响应不变，不发信；但同样执行一次 `verifyDummy` 等价慢哈希，否则注册接口可以按耗时枚举邮箱状态（与 `AuthService.register` 的既有口径一致）。
 - 宽限期内重复注册：行为由 D2 的整条替换决定（发新码、旧码失效），与「重新签发使旧码失效」一致。
 
 - 否决：让 `AuthService` 依赖 `VerificationService`。注册与验证是两个领域，混在一起会让 `AuthServiceRegisterTest` 的构造与断言变重；控制器编排更薄。
@@ -125,13 +127,21 @@
 
 ### D10 真实后端验证闭环 E2E
 
-`tests/e2e/verification-real.spec.ts` 由 `playwright.real.config.ts`（`testMatch: '**/*.real.spec.ts'`）匹配，`AUTH_MOCK: ''` 启动前端。用例通过 Playwright `request` 直连 `http://localhost:8081/api/dev/mailbox` 取码（不经过前端），走注册 → 取码 → 确认 → 登录。
+`tests/e2e/verification.real.spec.ts` 由 `playwright.real.config.ts`（`testMatch: '**/*.real.spec.ts'`）匹配，`AUTH_MOCK: ''` 启动前端。用例通过 Playwright `request` 直连 `http://localhost:8081/api/dev/mailbox` 取码（不经过前端），走注册 → 取码 → 确认 → 登录。
 
 - 前置：`test.beforeAll` 探测 `/api/health`，并断言发件箱可读；不满足时抛明确错误。
 - 取码策略：轮询「最新一封收件人等于本次注册邮箱」的邮件，避免受 50 封容量与其他用例影响；`workers: 1` 保证串行。
 - 若会话变更尚未落地 `playwright.real.config.ts` 与 `test:e2e:real`，由本变更新建。
 
 - 否决：让 mock 套件也断言激活成功：mock 不创建账号、不签发码，断言必然假。
+
+### D11 激活用条件写回，避免覆盖并发重建的账号
+
+`VerificationService.confirm` 成功消费验证码后不直接 `users.save(...)`，而是 `users.replaceIf(found, found.withStatus(ACTIVE, now))`：只有当前槽位的 `id` 仍等于确认请求开头读到的快照时才激活。
+
+- 原因：超过宽限期的未验证账号被重新注册时，`AuthService.register` 会整条重建（新 id、新密码）；确认请求若持有旧快照，无条件写回会把新账号覆盖回旧密码并激活。
+- 冲突时与其他失败同形：返回同一个 400/40000，不单独暴露「账号刚被重建」。
+- 代价：验证码已被消费，用户需要重新获取；这是失败关闭（fail closed）的选择。
 
 ## Risks / Trade-offs
 

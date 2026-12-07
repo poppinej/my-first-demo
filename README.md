@@ -59,6 +59,8 @@ mvn -f backend/pom.xml spring-boot:run
 npm run test:e2e:real
 ```
 
+邮箱验证的真实用例从 dev 内存发件箱取码：直连 `GET http://localhost:8081/api/dev/mailbox`（仅 `dev` profile 注册，容量 50，后端重启清空），运行 `npm run test:e2e:real -- tests/e2e/verification.real.spec.ts`；细节见 [`tests/e2e/README.md`](./tests/e2e/README.md#邮箱验证发件箱)。
+
 ## 目录结构
 
 | 路径 | 作用 |
