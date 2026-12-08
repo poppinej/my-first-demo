@@ -1,5 +1,5 @@
 {
-  "$comment": "Harness 门禁配置。gates 中每个键是执行阶段，值为命令数组（按顺序执行）或 { skip: true, commands: [] }。后端命令用 -f 指定 pom，前端命令用 --prefix 指定目录，执行器不需要改动；JDK 17 属于环境前提，见 README。",
+  "$comment": "Harness 门禁配置。gates 中每个键是执行阶段，值为命令数组（按顺序执行）或 { skip: true, commands: [] }。后端命令用 -f 指定 pom，前端命令用 --prefix 指定目录，执行器不需要改动；环境前提见 README：JDK 17，以及本地 MySQL 8 已建 wanderchina / wanderchina_test 并由 DB_USERNAME / DB_PASSWORD 注入凭据。",
   "gates": {
     "openspec": ["openspec validate --all --strict --no-interactive"],
     "format": [

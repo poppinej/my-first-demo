@@ -30,6 +30,24 @@ node .harness/gates/check.mjs --keep-going   # 收集全部问题
 .\harness\gates\check.ps1                    # PowerShell 包装
 ```
 
+## 环境前提
+
+门禁不替项目准备环境，下列条件不满足时对应阶段会直接失败：
+
+| 前提 | 用途 | 不满足时的表现 |
+| --- | --- | --- |
+| JDK 17 | `mvn` 构建与测试（`maven-enforcer` 校验） | `Detected JDK version ... is not in the allowed range [17,)` |
+| 本地 MySQL 8 运行中 | 后端启动与集成测试 | Connector/J 报连接失败 |
+| 已建库 `wanderchina`、`wanderchina_test` | 开发库与测试库（`utf8mb4` / `utf8mb4_0900_ai_ci`） | `Unknown database 'wanderchina'` |
+| 环境变量 `DB_USERNAME`、`DB_PASSWORD` | 数据库凭据只从环境读，仓库内无真实凭据 | `Could not resolve placeholder 'DB_PASSWORD'` |
+
+建库语句（一次性）：
+
+```sql
+CREATE DATABASE wanderchina CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+CREATE DATABASE wanderchina_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+```
+
 ## 接入新项目时的三步
 
 1. 把真实命令写入 `config.json` 的 `gates`（参考 `presets.node` / `presets.python`）。
