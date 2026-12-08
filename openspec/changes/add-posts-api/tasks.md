@@ -64,8 +64,8 @@
 > **补充记录（6.2）**：`ApiDocProbeTest.contractListsOnlyBusinessPaths` 用白名单断言契约路径，新增 `/api/posts` 与 `/api/posts/{id}` 后该用例失败；已把两个路径加入清单。该修改属于契约新增的必然结果，不降低任何既有断言。全量套件现为 `Tests run: 230, Failures: 0, Errors: 0`。
 - [x] 6.5 运行 `node .harness/gates/check.mjs`，确认退出码为 0
 - [x] 6.6 运行 `openspec validate --all --strict`，确认全部通过
-- [ ] 6.7 在 `backend/` 子仓库提交代码与测试并推送到 `main`，提交信息说明「为什么改」；确认 `git -C backend status` 干净
-- [ ] 6.8 在顶层更新 `frontend/` 与 `backend/` 子模块指针并提交 `openspec` 规划产物，确认 `git status` 无遗留未跟踪文件
+- [x] 6.7 在 `backend/` 子仓库提交代码与测试并推送到 `main`，提交信息说明「为什么改」；确认 `git -C backend status` 干净
+- [x] 6.8 在顶层更新 `frontend/` 与 `backend/` 子模块指针并提交 `openspec` 规划产物，确认 `git status` 无遗留未跟踪文件
 
 ## Workflow follow-up
 
