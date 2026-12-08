@@ -49,6 +49,7 @@
 
 - 阶段 2 只做计划，不改代码（OpenSpec 的 planning boundary）；实施必须在用户再次确认后开始。
 - 阶段 4 必须先写失败测试，再写最小实现；「先写代码后补测试」等于返工。
+- 阶段 4 实施前先读对应端约定：改 `backend/` 读 `.qoder/rules/backend-conventions.md`，改 `frontend/` 读 `frontend-conventions.md`（涉及样式再加 `styling-conventions.md`）；`database-conventions.md` 与 `api-conventions.md` 常驻。约定与本次 `design.md` 冲突时以 design 为准，并在 `tasks.md` 记录豁免理由。
 - 规格与代码冲突时，先改规格（走 change），再改代码。
 - 任何阶段都可以回退：发现设计不成立，回到阶段 1，而不是在代码里硬补。
 - **测试资产例外**：仅新增或修改测试资产（含 E2E 用例、测试辅助代码与测试配置），且不改变产品可观察行为时，不需要 change；新模块的测试随该模块自身 change 的 `tasks.md` 走。下列情形仍需 change：改变验收标准（新增或修改断言口径）、把测试接入门禁或 CI、新模块行为本身尚无规格。
@@ -67,7 +68,13 @@ my-first-project/
 │   ├── specs/               # 系统当前能力的真源（按 capability 分目录）
 │   └── changes/             # 进行中的变更；archive/ 为已归档变更
 ├── .qoder/skills/           # 过程层：OpenSpec 6 个技能 + Superpowers 15 个技能
-├── .qoder/rules/            # 常驻规则（每次都注入）
+├── .qoder/rules/            # 规则层：流程提醒 + 按端约定（真源仍是 openspec/specs 与 ADR）
+│   ├── workflow.md          # always_on   会话启动、TDD、收尾的常驻提醒
+│   ├── backend-conventions.md   # always_on   后端分层、DTO、异常、时间源、提交前检查
+│   ├── frontend-conventions.md  # always_on   目录归属、server/client 边界、取数单入口、类型派生
+│   ├── styling-conventions.md   # always_on   设计令牌、cn()、响应式、可访问性
+│   ├── database-conventions.md  # always_on   继承 BaseEntity、公共字段与命名红线
+│   └── api-conventions.md       # always_on   统一响应体、错误码段位、ID 字符串化
 ├── .harness/                # 门禁层
 │   ├── config.json          # 门禁命令配置
 │   ├── gates/check.mjs      # 统一门禁执行器
@@ -201,4 +208,5 @@ git submodule update --remote frontend   # 拉取子仓库远端最新并改指�
 - Superpowers：<https://github.com/obra/superpowers>
 - 本项目初始化决策：`docs/decisions/0001-adopt-harness-openspec-superpowers.md`
 - AIWorkSpace 改造决策：`docs/decisions/0002-adopt-aiworkspace-submodules.md`
+- 后端包结构约定：`docs/decisions/0009-layer-first-packages.md`（状态暂定，含重新评估条件）
 - git submodule：<https://git-scm.com/book/zh/v2/Git-工具-子模块>

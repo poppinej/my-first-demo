@@ -47,6 +47,8 @@ operations:
     guidance:
       - 开始前重读 tasks.md 与 design.md，确认任务顺序
       - 每完成一组任务运行一次 node .harness/gates/check.mjs
+      - 实施前按改动端读取 .qoder/rules/backend-conventions.md 或 .qoder/rules/frontend-conventions.md，逐条对照红线后再写代码；涉及数据模型或接口时同时读 database-conventions.md 与 api-conventions.md
+      - 规则与本次 design.md 冲突时以 design 为准，并在 tasks.md 记录豁免理由
       - 实现中发现规格歧义时暂停并提问，不要自行扩大范围
   archive:
     guidance:
