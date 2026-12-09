@@ -437,6 +437,14 @@
           "authorId" : {
             "type" : "string"
           },
+          "collectCount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "commentCount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
           "coverImage" : {
             "type" : "string"
           },
@@ -454,17 +462,27 @@
           },
           "title" : {
             "type" : "string"
+          },
+          "upCount" : {
+            "format" : "int64",
+            "type" : "integer"
           }
         },
         "type" : "object"
       },
       "PostPageResponse" : {
         "properties" : {
+          "hasMore" : {
+            "type" : "boolean"
+          },
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/PostListItemResponse"
             },
             "type" : "array"
+          },
+          "nextCursor" : {
+            "type" : [ "string", "null" ]
           },
           "page" : {
             "format" : "int32",
@@ -984,7 +1002,7 @@
           "schema" : {
             "default" : 20,
             "format" : "int32",
-            "maximum" : 50,
+            "maximum" : 100,
             "minimum" : 1,
             "type" : "integer"
           }
@@ -1019,7 +1037,6 @@
           "name" : "page",
           "required" : false,
           "schema" : {
-            "default" : 1,
             "format" : "int32",
             "minimum" : 1,
             "type" : "integer"
@@ -1031,7 +1048,7 @@
           "schema" : {
             "default" : 20,
             "format" : "int32",
-            "maximum" : 50,
+            "maximum" : 100,
             "minimum" : 1,
             "type" : "integer"
           }
@@ -1041,6 +1058,22 @@
           "required" : false,
           "schema" : {
             "pattern" : "[a-z0-9]+(-[a-z0-9]+)*",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "sort",
+          "required" : false,
+          "schema" : {
+            "default" : "latest",
+            "pattern" : "latest|upvotes|comments",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
             "type" : "string"
           }
         } ],
@@ -1263,7 +1296,7 @@
           "schema" : {
             "default" : 20,
             "format" : "int32",
-            "maximum" : 50,
+            "maximum" : 100,
             "minimum" : 1,
             "type" : "integer"
           }

@@ -70,7 +70,7 @@
 
 ### Requirement: 分页读取顶层评论
 
-系统 SHALL 按最新在前返回该帖子的顶层评论分页，`total` MUST 只计可见的顶层评论；每条顶层评论 MUST 内联其全部未删除回复，回复按发表时间正序排列。
+系统 SHALL 按最新在前返回该帖子的顶层评论分页，`size` 默认 20、上限 100；`total` MUST 只计可见的顶层评论；每条顶层评论 MUST 内联其全部未删除回复，回复按发表时间正序排列。
 
 #### Scenario: 默认分页
 
@@ -96,8 +96,18 @@
 
 #### Scenario: 分页参数越界
 
-- **WHEN** 请求 `page=0` 或 `size=51`
+- **WHEN** 请求 `page=0` 或 `size=101`
 - **THEN** 返回 HTTP 400 与 `code=40000`，`data.fields` 指出具体字段
+
+#### Scenario: 上限内的每页条数被接受
+
+- **WHEN** 请求评论列表时携带 `size=100`
+- **THEN** 返回 HTTP 200 与 `code=0`，`items` 长度不超过 100
+
+#### Scenario: 评论列表不提供游标参数
+
+- **WHEN** 请求评论列表时额外携带 `cursor`
+- **THEN** 该参数不改变返回的条目范围，结果与不携带时一致
 
 ### Requirement: 已删除评论以占位呈现
 
