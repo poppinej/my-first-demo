@@ -16,6 +16,7 @@
 | [0008](./0008-openapi-shape-contract-not-behavior.md) | OpenAPI 契约只描述形状，行为仍由 OpenSpec 裁决 | 已采纳 | 2026-12-07 |
 | [0009](./0009-layer-first-packages.md) | 后端包结构采用分层（layer-first），`auth/` 冻结 | 暂定 | 2026-12-07 |
 | [0010](./0010-markdown-editor-and-render-safety.md) | 帖子页的 Markdown 编辑器选型与渲染安全边界 | 已采纳 | 2026-12-08 |
+| [0011](./0011-post-interaction-storage.md) | 帖子互动的存储形态：可撤销关系、互动快照与实时计数 | 已采纳 | 2026-12-09 |
 
 ## 何时写 ADR
 

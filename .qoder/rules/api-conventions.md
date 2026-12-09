@@ -16,7 +16,7 @@ trigger: always_on
 - `[自觉]` 新增接口先在 `openspec` 的 spec 里写 WHEN/THEN，再改 controller；形状以 `docs/api/openapi.json` 为快照，改完重新生成前端类型。
 - `[自觉]` 错误只从 `GlobalExceptionHandler` 一个出口出去；不要在 controller 里 `return` 一个 `code != 0` 但 HTTP 200 的响应。
 - `[自觉]` 64 位标识字段一律序列化为字符串，响应 `data` 里不出现裸数字 ID。
-- `[自觉]` 不要在规则里预设分页参数名：本项目还没有分页接口，等第一个分页需求出现时在 spec 里定义 `page` / `size` 语义，再写进这里。
+- `[自觉]` 分页参数统一为 `page` / `size`：`page` 从 1 开始；`size` 默认 20、上限 50。当前三处（帖子列表 `GET /api/posts`、评论列表 `GET /api/posts/{id}/comments`、我的收藏 `GET /api/me/collections`）口径一致，新增分页接口沿用，不要引入 `offset` / `limit` 等第二种命名。
 
 ## 什么时候读 spec
 
