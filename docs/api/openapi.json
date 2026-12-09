@@ -1,6 +1,21 @@
 {
   "components" : {
     "schemas" : {
+      "ApiResponseAttractionDetailDTO" : {
+        "properties" : {
+          "code" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/AttractionDetailDTO"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseAttractionPageResponse" : {
         "properties" : {
           "code" : {
@@ -201,6 +216,51 @@
           },
           "data" : { },
           "message" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AttractionDetailDTO" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "bookingUrl" : {
+            "type" : "string"
+          },
+          "cityName" : {
+            "type" : "string"
+          },
+          "citySlug" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "imageUrl" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "openingHours" : {
+            "type" : "string"
+          },
+          "rating" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "summary" : {
+            "type" : "string"
+          },
+          "ticketPrice" : {
+            "type" : "string"
+          },
+          "topic" : {
             "type" : "string"
           }
         },
@@ -751,6 +811,33 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApiResponseAttractionPageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "attraction-controller" ]
+      }
+    },
+    "/api/attractions/{slug}" : {
+      "get" : {
+        "operationId" : "attractionDetail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "slug",
+          "required" : true,
+          "schema" : {
+            "pattern" : "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseAttractionDetailDTO"
                 }
               }
             },
