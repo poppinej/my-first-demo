@@ -1,6 +1,21 @@
 {
   "components" : {
     "schemas" : {
+      "ApiResponseAttractionPageResponse" : {
+        "properties" : {
+          "code" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "data" : {
+            "$ref" : "#/components/schemas/AttractionPageResponse"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ApiResponseAuthUserResponse" : {
         "properties" : {
           "code" : {
@@ -70,6 +85,24 @@
           "data" : {
             "items" : {
               "$ref" : "#/components/schemas/AttractionSummaryDTO"
+            },
+            "type" : "array"
+          },
+          "message" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ApiResponseListCityOptionDTO" : {
+        "properties" : {
+          "code" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "data" : {
+            "items" : {
+              "$ref" : "#/components/schemas/CityOptionDTO"
             },
             "type" : "array"
           },
@@ -173,6 +206,65 @@
         },
         "type" : "object"
       },
+      "AttractionListItemDTO" : {
+        "properties" : {
+          "cityName" : {
+            "type" : "string"
+          },
+          "citySlug" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "imageUrl" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "rating" : {
+            "format" : "double",
+            "type" : "number"
+          },
+          "summary" : {
+            "type" : "string"
+          },
+          "topic" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AttractionPageResponse" : {
+        "properties" : {
+          "hasMore" : {
+            "type" : "boolean"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AttractionListItemDTO"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "AttractionSummaryDTO" : {
         "properties" : {
           "id" : {
@@ -224,6 +316,17 @@
             "type" : "string"
           },
           "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "CityOptionDTO" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "slug" : {
             "type" : "string"
           }
         },
@@ -601,6 +704,62 @@
   },
   "openapi" : "3.1.0",
   "paths" : {
+    "/api/attractions" : {
+      "get" : {
+        "operationId" : "attractions_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 1,
+            "format" : "int32",
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 50,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "city",
+          "required" : false,
+          "schema" : {
+            "pattern" : "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "topic",
+          "required" : false,
+          "schema" : {
+            "pattern" : "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseAttractionPageResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "attraction-controller" ]
+      }
+    },
     "/api/auth/login" : {
       "post" : {
         "operationId" : "login",
@@ -807,6 +966,24 @@
           }
         },
         "tags" : [ "verification-controller" ]
+      }
+    },
+    "/api/cities" : {
+      "get" : {
+        "operationId" : "cities",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponseListCityOptionDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "attraction-controller" ]
       }
     },
     "/api/comments/{commentId}" : {
