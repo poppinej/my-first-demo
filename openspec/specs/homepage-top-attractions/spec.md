@@ -87,26 +87,6 @@
 - **THEN** 每条景点只有 `id`、`name`、`imageUrl`、`rating`、`url` 五个字段
 - **AND** 响应中不存在 `city`、`topic`
 
-### Requirement: 网格渲染与外链
-
-首页热门景点区块 SHALL 渲染每张卡片的名称、配图与评分；卡片整体为新标签页外链，链接 MUST 带 `rel="noopener noreferrer"` 且可键盘聚焦。排版 MUST 为 mobile-first：移动端 2 列、桌面 4 列；配图 MUST 使用 `next/image` 优化加载。
-
-#### Scenario: 渲染 TOP8
-
-- **WHEN** 接口返回 8 条景点
-- **THEN** 区块渲染 8 张卡片，各含名称、配图与评分文本
-
-#### Scenario: 新标签外链
-
-- **WHEN** 用户点击任一张卡片
-- **THEN** 在新标签页打开该景点的原始链接
-- **AND** 链接可键盘聚焦
-
-#### Scenario: 响应式网格
-
-- **WHEN** 视口宽度小于 768px
-- **THEN** 网格为 2 列；桌面端为 4 列
-
 ### Requirement: 图片失败兜底
 
 单张卡片配图加载失败时 SHALL 渲染占位块，名称与评分 MUST 仍完整可读，其余卡片 MUST 不受影响。
@@ -171,3 +151,23 @@
 
 - **WHEN** 景点接口返回空数组或请求失败
 - **THEN** 区块仍展示「查看全部景点」入口
+
+### Requirement: 网格渲染与详情跳转
+
+首页热门景点区块 SHALL 渲染每张卡片的名称、配图与评分；卡片整体 MUST 为指向 `/attractions/{slug}` 站内详情页的链接（同标签页导航），MUST NOT 在新标签页打开外部链接，链接 MUST 可键盘聚焦。排版 MUST 为 mobile-first：移动端 2 列、桌面 4 列；配图 MUST 使用 `next/image` 优化加载。
+
+#### Scenario: 渲染 TOP8
+
+- **WHEN** 接口返回 8 条景点
+- **THEN** 区块渲染 8 张卡片，各含名称、配图与评分文本
+
+#### Scenario: 进入站内详情
+
+- **WHEN** 用户点击任一张卡片
+- **THEN** 同标签页进入该景点的站内详情页 `/attractions/{slug}`
+- **AND** 链接可键盘聚焦
+
+#### Scenario: 响应式网格
+
+- **WHEN** 视口宽度小于 768px
+- **THEN** 网格为 2 列；桌面端为 4 列
