@@ -17,6 +17,8 @@
 | [0009](./0009-layer-first-packages.md) | 后端包结构采用分层（layer-first），`auth/` 冻结 | 暂定 | 2026-12-07 |
 | [0010](./0010-markdown-editor-and-render-safety.md) | 帖子页的 Markdown 编辑器选型与渲染安全边界 | 已采纳 | 2026-12-08 |
 | [0011](./0011-post-interaction-storage.md) | 帖子互动的存储形态：可撤销关系、互动快照与实时计数 | 已采纳 | 2026-12-09 |
+| [0012](./0012-attractions-ranking-cache.md) | 首页景点排行榜的读缓存位置、粒度与降级 | 已采纳 | 2026-12-10 |
+| [0013](./0013-assistant-sse-streaming.md) | AI 助手对话的模型接入、SSE 流式协议与上下文持久化 | 已采纳 | 2026-12-18 |
 
 ## 何时写 ADR
 

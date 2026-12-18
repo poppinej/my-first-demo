@@ -5,6 +5,8 @@
 > **独立交付**：可独立开发、独立测试、独立交付（纯前端）。
 > **技术约束**：React 19 + Next.js App Router（next 16）+ TypeScript strict + Tailwind CSS + shadcn/ui（Button、Textarea、Card、ScrollArea），mobile-first 响应式。
 
+> **状态说明（2026-12-18）**：本文档记录的是首页 AI 助手入口与对话页的初始占位设计；其中「本地占位对话」「零网络请求」等约定已被 `add-assistant-chat` 变更的真实流式对话取代（入口、布局与输入交互仍沿用本文档）。当前行为以归档后的 `assistant-chat` 与 `homepage-ai-entry` 能力规格（`openspec/specs/assistant-chat/spec.md`、`openspec/specs/homepage-ai-entry/spec.md`）为准。
+
 ## 1. 模块边界
 
 ### 1.1 包含的功能

@@ -81,10 +81,18 @@ mvn -f backend/pom.xml spring-boot:run
 ```powershell
 npm run test:e2e:real                          # 全部真实套件
 npm run test:e2e:real -- tests/e2e/session.real.spec.ts
+npm run test:e2e:real -- tests/e2e/ai-assistant.real.spec.ts
 npm run test:e2e:real -- tests/e2e/verification.real.spec.ts
 ```
 
-真实套件用例：`session.real.spec.ts`（首页账户区、`/assistant` 门禁、退出、匿名重定向）、`ai-assistant.real.spec.ts`（对话页全部交互，每个用例前置登录）、`verification.real.spec.ts`（注册 → 发件箱取码 → 验证 → 登录；重发冷却不新增邮件）。
+真实套件用例：`session.real.spec.ts`（首页账户区、`/assistant` 门禁、退出、匿名重定向）、`ai-assistant.real.spec.ts`（真实后端门禁与输入交互 + `page.route` 确定性 SSE 的浏览器侧渲染契约，见下文）、`verification.real.spec.ts`（注册 → 发件箱取码 → 验证 → 登录；重发冷却不新增邮件）。
+
+### AI 助手用例（`ai-assistant.real.spec.ts`）
+
+- **真实后端链路**：未登录访问 `/assistant` 重定向登录页（`next=/assistant`）、首页悬浮入口与布局、对话页布局与既有输入交互（输入上限 500 字符、Enter 发送、Shift+Enter 仅换行、IME 组合期间 Enter 不发送、多行自适应高度、桌面 1280×720 与移动端 375×667 响应式、`role="log"` 可访问性）。
+- **发送链路（确定性 SSE）**：用 `page.route('**/api/assistant/chat', ...)` 返回合法 SSE 帧（含 `\r\n` 行尾），不调用真实模型。覆盖增量渲染（`meta` → 多个 `delta` → `done`）、生成期间发送与新对话禁用且 Enter 不发送（受控流逐帧推送）、点击「新对话」清空消息且下一次请求不带 `conversationId`、流内 `error` 事件保留已显示的部分文本、非 2xx 统一 JSON 错误信封（`role="alert"` 且保留已追加消息）、助手 Markdown 渲染与 `<script>` 原文安全转义、请求只发往同源 `/api/assistant/chat`。
+- **不验证真实模型输出**：该用例只验证浏览器侧流式渲染契约，不验证真实模型输出；真实模型受账号、成本与不确定性限制，不在 E2E 断言范围内。
+- **空态与历史**：`/api/assistant/conversations/latest` 是 Next 服务端取数，浏览器 `page.route` 拦截不到，也不伪造该取数；空态通过新注册并完成邮箱验证的账号（验证码取自 dev 发件箱）断言，并确认首条消息不带 `conversationId`。历史加载失败提示由 `frontend/app/assistant/page.test.tsx` 的单元测试覆盖。
 
 ### 邮箱验证发件箱
 
