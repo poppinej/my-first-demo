@@ -2,7 +2,7 @@
 
 本目录不存放代码。实现分别位于：
 
-- `backend/`：git submodule（`https://github.com/poppinej/my-first-demo-back.git`），JDK 17 + Spring Boot 3.4.4 + Maven，包根 `com.learn.app`，默认端口 `8081`
+- `backend/`：git submodule（`https://github.com/poppinej/my-first-demo-back.git`），JDK 17 + Spring Boot 3.4.4 + Maven，包根 `com.learn.app`，默认端口 `8081`；AI 助手知识检索增强（RAG）使用 Chroma 向量库（默认 `http://localhost:8000`，可选，不可达时自动降级）+ Spring AI 1.0.0 + OpenAI 兼容 Embedding（默认 `text-embedding-v4`，复用 `AI_BASE_URL` / `AI_API_KEY`），可用 `ASSISTANT_RAG_ENABLED=false` 整体关闭（ADR-0014）
 - `frontend/`：git submodule（`https://github.com/poppinej/my-first-demo-front.git`），Next.js（App Router）+ React + TypeScript（strict）+ Tailwind CSS，开发端口 `5173`，服务端组件直连后端（`BACKEND_URL`，默认 `http://localhost:8081`）
 
 约定：

@@ -10,6 +10,7 @@ context: |
   - backend/：submodule（https://github.com/poppinej/my-first-demo-back.git，分支 main），JDK 17 + Spring Boot 3.4.4 + Maven 单模块，Maven 坐标 com.learn:backend:0.0.1-SNAPSHOT，包根 com.learn.app（controller 放 HTTP 入口，config 放配置，common 放统一响应与异常处理），默认端口 8081
   - frontend/：submodule（https://github.com/poppinej/my-first-demo-front.git，分支 main），Next.js（App Router）+ React + TypeScript（strict）+ Tailwind CSS，开发端口 5173，首页由服务端组件直连后端（地址取自 BACKEND_URL 环境变量，默认 http://localhost:8081，业务代码不写后端地址），单元测试用 Vitest + Testing Library（*.test.ts / *.test.tsx）
   - src/：仅保留目录说明，不存放代码
+  - AI 助手 RAG（知识检索增强）：Chroma 向量库（chromadb/chroma:1.5.3，默认 http://localhost:8000，可选，不可达时自动降级）+ Spring AI 1.0.0 Chroma starter（自动配置被排除，由 AssistantRagConfig 懒初始化）+ OpenAI 兼容 Embedding（默认 text-embedding-v4，复用 AI_BASE_URL / AI_API_KEY）；开关 ASSISTANT_RAG_ENABLED（默认 true）；只索引公开景点与已发布帖子，资料块仅入系统提示词不落库；决策见 docs/decisions/0014-assistant-rag.md
 
   构建与验收：
   - JDK 17 是环境前提（mvn 必须运行在 17 上），由 maven-enforcer 校验；未满足时门禁直接失败

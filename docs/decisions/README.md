@@ -19,6 +19,7 @@
 | [0011](./0011-post-interaction-storage.md) | 帖子互动的存储形态：可撤销关系、互动快照与实时计数 | 已采纳 | 2026-12-09 |
 | [0012](./0012-attractions-ranking-cache.md) | 首页景点排行榜的读缓存位置、粒度与降级 | 已采纳 | 2026-12-10 |
 | [0013](./0013-assistant-sse-streaming.md) | AI 助手对话的模型接入、SSE 流式协议与上下文持久化 | 已采纳 | 2026-12-18 |
+| [0014](./0014-assistant-rag.md) | AI 助手的平台知识检索增强：Chroma 向量库 + Embedding 语义检索 | 已采纳 | 2026-12-19 |
 
 ## 何时写 ADR
 

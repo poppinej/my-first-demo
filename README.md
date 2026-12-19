@@ -26,6 +26,10 @@ npm --prefix frontend ci
 # 2.1 可选：覆盖前端访问的后端地址（不设则用默认值 http://localhost:8081）
 Copy-Item frontend/.env.example frontend/.env.local
 
+# 2.2 可选：启动 Chroma 向量库（AI 助手知识检索增强；不启动则 RAG 自动降级，聊天与帖子功能不受影响）
+docker run -d --name wanderchina-chroma -p 127.0.0.1:8000:8000 -v wanderchina-chroma-data:/data chromadb/chroma:1.5.3
+# 未安装 Docker 时也可：chroma run --host 127.0.0.1 --port 8000 --path ./.chroma-data
+
 # 3. 启动后端（默认 8081；被占用时用 SERVER_PORT 覆盖）
 mvn -f backend/pom.xml spring-boot:run
 
@@ -98,6 +102,25 @@ npm run test:e2e:real
 | 契约 | 统一响应体 `{code, message, data}` | `0` 成功、`4xxxx` 客户端、`5xxxx` 服务端 |
 
 常用环境变量：`SERVER_PORT`（后端端口）、`APP_NAME` / `APP_VERSION`（应用标识）、`CORS_ALLOWED_ORIGINS`（允许的前端来源，逗号分隔）、`BACKEND_URL`（前端服务端访问后端的地址，默认 `http://localhost:8081`）。
+
+### AI 助手知识检索增强（RAG，可选）
+
+AI 助手默认启用基于 Chroma 向量库 + Embedding 语义检索的平台知识增强（决策见 [ADR-0014](./docs/decisions/0014-assistant-rag.md)），只索引已发布景点与已发布帖子，来源仅靠提示词文本提及。Chroma 与 Embedding 复用 `AI_BASE_URL` / `AI_API_KEY`，不新增必填环境变量：
+
+| 环境变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `CHROMA_HOST` / `CHROMA_PORT` | `http://localhost` / `8000` | Chroma 地址与端口（示例容器仅绑定 `127.0.0.1`） |
+| `CHROMA_TENANT` / `CHROMA_DATABASE` / `CHROMA_COLLECTION` | `default_tenant` / `default_database` / `wanderchina_knowledge` | 租户、库与集合名（集合由应用首次使用时自动创建，`hnsw:space=cosine`） |
+| `AI_EMBEDDING_MODEL` | `text-embedding-v4` | Embedding 模型（1024 维、单批最多 10 条） |
+| `ASSISTANT_RAG_ENABLED` | `true` | 设为 `false` 整体关闭：不检索、不索引、不连 Chroma，回到无 RAG 行为 |
+| `ASSISTANT_RAG_TOP_K` | `5` | 每次向量查询取 Top-K 条（1–20），同源多块去重后注入条数可能更少 |
+| `ASSISTANT_RAG_SIMILARITY_THRESHOLD` | `0.5` | 相似度阈值（0.0–1.0，有限数） |
+| `ASSISTANT_RAG_MAX_ITEM_CHARS` / `ASSISTANT_RAG_MAX_TOTAL_CHARS` | `800` / `3000` | 单条与资料块总长度上限（100–4000 / 500–20000，按字符） |
+
+说明：
+
+- **不可用时自动降级**：Chroma 或 Embedding 不可达、检索超时（5 秒）或异常时，本次聊天按未命中知识继续（SSE 帧、落库与最近会话接口行为不变）并记告警日志；帖子写入与启动均不受阻断，索引由下次启动时全量对齐补齐。
+- **换 Embedding 模型需清空集合数据**：不同模型向量维度可能不同，应删除 Chroma 数据卷（如 `docker volume rm wanderchina-chroma-data`）或清空集合后重启后端，由应用按新维度重建索引并全量对齐。
 
 ### 后端包结构
 
